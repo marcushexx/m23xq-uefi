@@ -16,7 +16,7 @@ Experimental UEFI port ([Mu-Silicium](https://github.com/Project-Silicium/Mu-Sil
 | Battery level, charging sign | ✅ | ACPI |
 | USB host | ✅ | keyboard tested |
 | GPU (Adreno 619) | ⚠️ | `port/m23wddm` + `port/m23d3d`: Direct3D 10 in chosen programs only, the desktop is drawn by the CPU |
-| Brightness | ❔ | `port/m23bl`, simulator tests only so far |
+| Brightness | ✅ | `port/m23bl`, own slider app; the Windows slider is not available |
 | Wi-Fi, Bluetooth, sound, modem, sensors, camera, fingerprint | ❌ | |
 | Restart from Windows | ⚠️ | can stop on a black screen; hold Volume Down + Power |
 

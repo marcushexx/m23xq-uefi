@@ -19,7 +19,7 @@ Najbardziej ryzykowny krok to przejście UEFI → Linux, bo nie działa jeszcze 
 
 ## Stan prac (29.12.2026)
 
-**Teraz na telefonie (30.12.2026): pełny Windows 11 Home 23H2 ARM64 i UEFI v38.** Działają: pamięć wewnętrzna, 8 rdzeni z regulacją taktowania, dotyk, bateria, klawiatura USB, Direct3D 10 na Adreno 619 w wybranych programach. Nie działają: Wi-Fi, Bluetooth, dźwięk, modem, obracanie ekranu, czytnik palca. Regulacja jasności (`port/m23bl`, `jasnosc.cmd`) jest sprawdzona tylko na komputerze. Starsze wpisy poniżej opisują wcześniejsze etapy; Debian jest skasowany.
+**Teraz na telefonie (30.12.2026): pełny Windows 11 Home 23H2 ARM64 i UEFI v38.** Działają: pamięć wewnętrzna, 8 rdzeni z regulacją taktowania, dotyk, bateria, klawiatura USB, Direct3D 10 na Adreno 619 w wybranych programach. Nie działają: Wi-Fi, Bluetooth, dźwięk, modem, obracanie ekranu, czytnik palca. Regulacja jasności (`port/m23bl`, `jasnosc.cmd`, własny suwak) działa na M23 według użytkownika. Starsze wpisy poniżej opisują wcześniejsze etapy; Debian jest skasowany.
 
 - Obracanie: podstawowy sterownik ekranu Microsoftu go nie ma, potrzebny własny sterownik ekranu. Automatyczne obracanie wymagałoby też czujnika, który obsługuje osobny procesor (ADSP).
 - Wi-Fi i Bluetooth: jeden układ WCN3990. Wi-Fi idzie przez modem, Bluetooth przez UART `0x98c000`. Dla Windows nie ma gotowych sterowników.
