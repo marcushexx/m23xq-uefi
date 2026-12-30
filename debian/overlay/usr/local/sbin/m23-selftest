@@ -1,0 +1,10 @@
+#!/bin/sh
+# Runs only with "m23.selftest" on the kernel command line (the build VM).
+exec > /dev/console 2>&1
+i=0; while s=$(systemctl is-system-running); [ "$s" = starting ] && [ $i -lt 60 ]; do i=$((i+1)); sleep 2; done
+echo "ST system: $s, czas $(cut -d' ' -f1 /proc/uptime)s"; echo "ST $(. /etc/os-release; echo $PRETTY_NAME), jadro $(uname -r), $(uname -m)"
+systemctl --failed --no-legend --plain | sed 's/^/ST FAILED /'
+for u in ssh systemd-networkd systemd-resolved serial-getty@tty1 getty@tty1 m23-usb systemd-growfs-root; do echo "ST $u $(systemctl is-active $u)"; done
+echo "ST root: $(findmnt -no SOURCE,FSTYPE,SIZE,USED /)"; echo "ST pakiety zle: $(dpkg --audit | wc -l) z $(dpkg -l | grep -c ^ii)"
+echo "ST sshd: $(sshd -t 2>&1 && echo OK) klucze: $(ls /etc/ssh/ssh_host_*_key | wc -l)"; echo "ST moduly: $(find /lib/modules/$(uname -r) -name '*.ko*' | wc -l)"; passwd -S root; passwd -S m23
+echo "ST KONIEC"; systemctl poweroff

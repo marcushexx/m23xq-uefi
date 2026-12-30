@@ -1,0 +1,57 @@
+; Touchscreen of the Samsung Galaxy M23 5G (home-made, test-signed)
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = HIDClass
+ClassGuid   = {745a17a0-74d3-11d0-b6fe-00a0c90f57da}
+Provider    = %Mfg%
+CatalogFile = m23touch.cat
+DriverVer   = 12/29/2026,1.0.0.2
+PnpLockdown = 1
+
+[DestinationDirs]
+DefaultDestDir = 13
+
+[SourceDisksNames]
+1 = %Disk%
+
+[SourceDisksFiles]
+m23touch.sys = 1
+
+[Manufacturer]
+%Mfg% = Std,NTarm64.10.0...16299
+
+[Std.NTarm64.10.0...16299]
+%Dev% = M23T, ACPI\M23T0001
+
+[M23T.NT]
+CopyFiles = M23T.Files
+
+[M23T.Files]
+m23touch.sys
+
+[M23T.NT.HW]
+AddReg = M23T.Filter
+
+[M23T.Filter]
+HKR,,"LowerFilters",0x00010000,"vhf"
+
+[M23T.NT.Services]
+AddService = m23touch,0x00000002,M23T.Service
+
+[M23T.Service]
+DisplayName   = %Dev%
+ServiceType   = 1
+StartType     = 3
+ErrorControl  = 0
+ServiceBinary = %13%\m23touch.sys
+
+[M23T.NT.Wdf]
+KmdfService = m23touch, M23T.Kmdf
+
+[M23T.Kmdf]
+KmdfLibraryVersion = 1.31
+
+[Strings]
+Mfg  = "M23 UEFI project"
+Disk = "M23 touchscreen"
+Dev  = "Galaxy M23 touchscreen (NT36672C)"

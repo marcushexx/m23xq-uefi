@@ -1,0 +1,56 @@
+; Adreno 619 of the Samsung Galaxy M23 5G, render only (home-made, test-signed)
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = Display
+ClassGuid   = {4d36e968-e325-11ce-bfc1-08002be10318}
+Provider    = %Mfg%
+CatalogFile = m23wddm.cat
+DriverVer   = 12/30/2026,1.0.0.12
+PnpLockdown = 1
+
+[DestinationDirs]
+DefaultDestDir = 13
+
+[SourceDisksNames]
+1 = %Disk%
+
+[SourceDisksFiles]
+m23wddm.sys = 1
+
+[Manufacturer]
+%Mfg% = Std,NTarm64.10.0...16299
+
+[Std.NTarm64.10.0...16299]
+%Dev% = M23G, ROOT\M23WDDM
+
+[M23G.NT]
+FeatureScore = FB
+CopyFiles = M23G.Files
+AddReg = M23G.Reg
+
+; Windows refuses a card without a user-mode part. The file does not exist yet, so Direct3D programs skip this card.
+[M23G.Reg]
+; The card has no interrupt of its own. Without this Windows refuses "work finished" messages and hangs.
+HKR,,SoftGPUAdapter,%REG_DWORD%,1
+HKR,,UserModeDriverName,%REG_MULTI_SZ%,m23d3d.dll,m23d3d.dll,m23d3d.dll
+
+[M23G.Files]
+m23wddm.sys
+
+[M23G.NT.Services]
+AddService = m23wddm,0x00000002,M23G.Service
+
+[M23G.Service]
+DisplayName    = %Dev%
+ServiceType    = 1
+StartType      = 3
+ErrorControl   = 0
+LoadOrderGroup = Video
+ServiceBinary  = %13%\m23wddm.sys
+
+[Strings]
+REG_MULTI_SZ = 0x00010000
+REG_DWORD = 0x00010001
+Mfg  = "M23 UEFI project"
+Disk = "M23 graphics"
+Dev  = "Adreno 619 (Galaxy M23)"

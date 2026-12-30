@@ -1,0 +1,10 @@
+[Unit]
+Description=USB serial console and network to the PC
+After=systemd-modules-load.service sys-kernel-config.mount
+Before=systemd-networkd.service
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/m23-usb
+[Install]
+WantedBy=multi-user.target

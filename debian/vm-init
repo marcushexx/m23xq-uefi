@@ -1,0 +1,19 @@
+#!/bin/busybox sh
+# Build VM: finishes the Debian install as real root on /dev/vda, then powers off.
+/bin/busybox --install -s /bin; export PATH=/bin:/sbin
+mount -t proc p /proc; mount -t sysfs s /sys; mount -t devtmpfs d /dev
+step(){ echo "VM $*"; "$@"; r=$?; [ $r = 0 ] || { echo "VM BLAD $r: $*"; sync; poweroff -f; }; }
+id(){ for d in /sys/class/block/vd?; do [ "$(cat $d/serial 2>/dev/null)" = "$1" ] && echo /dev/$(basename $d); done; }
+R=$(id root); S=$(id stage1); O=$(id overlay); echo "VM dyski: $R $S $O"
+mkdir -p /t; step mount -t ext4 $R /t
+step tar -xpf $S -C /t
+mount -t proc p /t/proc; mount -t sysfs s /t/sys; mount --bind /dev /t/dev; mkdir -p /t/dev/pts; mount -t devpts q /t/dev/pts
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin HOME=/root LANG=C
+step chroot /t /debootstrap/debootstrap --second-stage
+export PATH=/bin:/sbin
+step tar -xpf $O -C /t
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+step chroot /t /bin/sh /root/configure.sh
+export PATH=/bin:/sbin
+rm -f /t/root/configure.sh; ln -sf ../run/systemd/resolve/stub-resolv.conf /t/etc/resolv.conf
+umount /t/dev/pts /t/dev /t/sys /t/proc; sync; step umount /t; echo "VM GOTOWE"; poweroff -f

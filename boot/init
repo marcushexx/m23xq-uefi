@@ -1,0 +1,21 @@
+#!/bin/busybox sh
+# First-boot test system for the M23: runs from RAM, never touches internal storage.
+/bin/busybox --install -s /bin
+mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev 2>/dev/null
+mkdir -p /dev/pts /run; mount -t devpts pts /dev/pts
+hostname m23
+dmesg -n 4
+echo; echo "=== M23: Linux $(uname -r) dziala ==="; echo "RAM: $(awk '/MemTotal/{print int($2/1024)}' /proc/meminfo) MB, CPU: $(nproc)"
+mount -t configfs cfg /sys/kernel/config 2>/dev/null
+G=/sys/kernel/config/usb_gadget/m23
+for i in 1 2 3 4 5 6 7 8 9 10; do UDC=$(ls /sys/class/udc 2>/dev/null | head -n1); [ -n "$UDC" ] && break; sleep 1; done
+if [ -n "$UDC" ] && mkdir -p $G; then
+  echo 0x1d6b > $G/idVendor; echo 0x0104 > $G/idProduct
+  mkdir -p $G/strings/0x409 $G/configs/c.1 $G/functions/acm.0
+  echo "M23 Linux" > $G/strings/0x409/product; echo "Linux" > $G/strings/0x409/manufacturer; echo m23 > $G/strings/0x409/serialnumber
+  ln -s $G/functions/acm.0 $G/configs/c.1/; echo "$UDC" > $G/UDC && echo "USB: konsola szeregowa aktywna"
+else echo "USB: brak kontrolera"; fi
+echo "Zegar bije ponizej, jesli system zyje:"
+(while :; do printf '\r%s  uptime %ss ' "$(date +%T)" "$(cut -d. -f1 /proc/uptime)" > /dev/tty0; sleep 1; done) &
+# Root shell without a password, reachable only through the USB cable.
+while :; do [ -c /dev/ttyGS0 ] && setsid sh -c 'exec sh -l </dev/ttyGS0 >/dev/ttyGS0 2>&1'; sleep 1; done

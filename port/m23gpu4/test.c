@@ -1,0 +1,133 @@
+// Fake phone for gx.c: register file plus rules. A read or write of a block without its power or clock counts as a hang.
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+#include "gx.h"
+static struct { u32 a, v; } H[1 << 17]; static u32 *reg (u32 a) { u32 i = (a * 2654435761u) >> 15; while (H[i].a && H[i].a != a) i = (i + 1) & 0x1FFFF; H[i].a = a; return &H[i].v; }
+static int hang, dead, gx, sptp, run, steps, hsk, cpon, drained, me, hf, dc, tz, sec; static u64 zat; static u32 db[0x8000], fw[0x1800], sq[0x2000], buf[1024 * BUF_PAGES];
+#define G(o) (0x3D00000u + (o) * 4)
+#define V(a) (*reg (a))
+static int gpucc (void) { return V (0x145004) & 1; }
+static int cx (void) { return gpucc () && !(V (0x3D9106C) & 1) && dead != 4; }
+static int gmu (void) { return cx () && (V (0x3D91078) & 1) && (V (0x3D91098) & 1); }
+static int smmuok (void) { return cx () && (V (0x3D91078) & 1) && (V (0x14500C) & 1) && (V (0x145014) & 1); }
+static void chk (u32 a)
+{
+    if (a >= 0x3D90000 && a < 0x3D99000) { if (!gpucc ()) hang++; }
+    else if (a >= 0x3D40000 && a < 0x3D60000) { if (!smmuok ()) hang++; }
+    else if (a >= G (0x1a800) && a < 0x3D9B000) { if (!gmu ()) hang++; }
+    else if (a >= 0x3D00000 && a < 0x3D40000) { if (!gmu () || !gx || !sptp) hang++; }
+    else if ((a >= 0xB290000 && a < 0xB2A0000) || (a >= 0xB490000 && a < 0xB4A0000)) { if (!gmu ()) hang++; }
+    else if (a >= 0x100000 && a < 0x160000) ;
+    else hang++;
+}
+static u32 rd (u32 a)
+{
+    if (a >= 0x80860000 && a < 0x80880000) return db[(a - 0x80860000) / 4];
+    chk (a); u32 v = V (a);
+    switch (a) {
+    case 0x145004: return (v & 1) && dead != 3 ? v & ~0x80000000u : v | 0x80000000u;
+    case 0x145014: return (v & 1) ? v & ~0x80000000u : v | 0x80000000u;
+    case 0x3D91078: case 0x3D91098: case 0x3D9109C: return (v & 1) && cx () ? v & ~0x80000000u : v | 0x80000000u;
+    case 0x3D91540: return cx () ? 0x80000000u : 0;
+    case 0x3D9100C: return (v & 0x7FFFFFFF) | (gx ? 0x80000000u : 0);
+    case 0x3D40020: return 0x48016605; case 0x3D40024: return dead == 7 ? 1 : 0x30000005;
+    case 0x3D40028: return 0x7110;
+    case G (0x806): return V (a);
+    case G (0x210): return me == 9 ? 0x81 : 1;
+    case G (0x3c46): return V (G (0x3c45)); case G (0x17): return V (G (0x16)); case G (0x1f8ec): return v;
+    case G (0x400): return V (a) += 1000;
+    case 0x3D40074: return 0;
+    case G (0x1f8d0): return (sptp ? 0x28 : 0x14) | (gx ? 0 : 0xC0);
+    }
+    return v;
+}
+static int walk (u32 iova)      // what the GMU would reach
+{
+    u32 cb = 0x3D40000 + (2 << 3) * 0x1000 + 0x1000; if ((V (0x3D40000) & 0x401) != 0x400 || V (0x3D40800) != 0x80000005 || V (0x3D40C00) != 1 || V (0x3D40804) != 0x80000000 || V (0x3D40C04) != 1 || !(V (cb) & 1) || V (cb + 0x20) != 0xA0000000) return 0;
+    u32 l1 = buf[2 * (iova >> 30)], l2; if ((l1 & 3) != 3) return 0; l2 = buf[((l1 & ~0xFFFu) - 0xA0000000) / 4 + 2 * ((iova >> 21) & 511)]; if ((l2 & 3) != 3) return 0;
+    u32 l3 = buf[((l2 & ~0xFFFu) - 0xA0000000) / 4 + 2 * ((iova >> 12) & 511)]; if ((l3 & 0xFFF) != 0xE43) return 0;
+    u32 pa = l3 & ~0xFFFu; return pa >= 0xA0003000 && pa < 0xA0000000 + BUF_PAGES * 0x1000;
+}
+static void wr (u32 a, u32 v)
+{
+    chk (a); if (a >= G (0x3000) && a < G (0x3c00)) { hang++; puts ("VBIF"); }
+    if (a == 0x3D91120) v &= ~1u;
+    if (a == G (0x1b400 + 5) && dead == 8) v ^= 1;
+    if (a == 0x3D9106C && (v & 1) && gx) hang++;                 // cutting CX under GX
+    V (a) = v;
+    if (a == G (0x1f800)) { run = !(v & 1); if (run) { if (memcmp (&(u32){V (G (0x1b400))}, fw, 4) || V (0xB290000 + 0x1140 * 4) != 0x80000001) hang++; if (!walk (0x60001000) || !walk (0x60008000) || !walk (0x60010000) || !walk (0x6002BFFC) || walk (0x6002D000)) hang++; if (dead != 9) V (G (0x1f81c)) = 0xbabeface; } }
+    if (a == G (0x1f994) && (v & (1u << 22)) && run && dead != 10) { int on = !V (G (0x1cbf8)); if (on && (V (G (0x1cbf9)) != 3 || V (G (0x1cbfa)) != 2)) hang++; if (!on && cpon && drained != 3) hang++; gx = on; if (!on) { ; V (G (0x1f8ec)) = 0xF; if (sptp) hang++; } V (G (0x1f992)) |= 1u << 30; }
+    if (a == G (0x1f986) && v == 1 && dead != 16) V (G (0x1f980)) = 1;
+    if (a == G (0x1f994) && v == 1)
+    {
+        static const u32 ord[5] = {0, 1, 4, 3, 5}, sz[5] = {5, 2, 43, 160, 1}; u32 *t = buf + 1024 * 11, *c = t + 6, *q = t + 18, h = t[1024 + c[10]];
+        if (!V (G (0x1f980)) || !sptp || t[1] != 168 || t[2] != 6 || t[3] != 12 || c[1] != 0x60009000 || q[1] != 0x6000A000 || q[2] != 0xA04) hang++;
+        if (hf > 4 || (h & 0xFF) != ord[hf] || ((h >> 8) & 0xFF) != sz[hf] || c[11] != ((c[10] + sz[hf]) & 1023)) { hang++; printf ("wiadomosc %x\n", h); return; }
+        u32 *b = t + 1024 + c[10];
+        if (hf == 2 && (b[1] != 2 || b[5] != 0x400203 || b[6] != 253000 || b[37] != 0x400202 || b[38] != 200000)) { hang++; printf ("predkosci %x %x\n", b[5], b[37]); }
+        if (hf == 3 && (b[1] != 13 || b[6] != 0x50054 || b[24] != 0x50000 || b[32] != 0x40000000 || b[40] != 0x6000030c || b[129] != 0x600011ea)) { hang++; puts ("przepustowosc"); }
+        c[10] = c[11];
+        if (hf == 3 && dead == 17) { V (G (0x1f992)) |= 1u << 23; return; }
+        if (hf == 1) { u32 e = q[11]; t[2048 + e] = 2 << 8 | 100; t[2049 + e] = 5; q[11] += 2; }       // an unrelated error report first
+        { u32 e = q[11]; t[2048 + e] = 4 << 8 | 126; t[2049 + e] = h; t[2050 + e] = 0; q[11] = e + 4; }
+        hf++; V (G (0x1f992)) |= 1;
+    }
+    if (a == G (0x1f994) && (v & (1u << 23))) { if (hf == 5 && V (G (0x1cbfd)) == 0x30000001 && dead != 18) { dc = 1; V (G (0x1cbff)) = 0; V (G (0x1f992)) |= 1u << 31; } else V (G (0x1f992)) |= 1u << 23; }
+    if (a == G (0x1f994) && (v & (1u << 16))) { if (dc && dead != 13) { hsk = 1; V (G (0x1f992)) |= 1u << 24; } else V (G (0x1f992)) |= 1u << 23; }   // what the real phone did without messages
+    if (a == G (0x3c45) && v == 1) drained = 1; if (a == G (0x3c45) && v == 2 && drained == 1) drained = 2; if (a == G (0x3c45) && !v && drained == 2) drained = 3;
+    if (a == G (0x807) && V (G (0x808)) == 1)
+    {
+        u32 *w = buf + 1024 * 39, *q = buf + 1024 * 19; cpon = 1;
+        if (!hsk || V (G (0x830)) != 0x60010000 || V (G (0x800)) != 0x60024000 || q[0] != sq[1] || q[0x1FFE] != sq[0x1FFF] || (V (G (0x802)) & 0x3F) != 12) hang++;
+        if (v == 9 && w[0] == 0x70C80008 && w[1] == 0x2F && w[2] == 3 && dead != 14) { me = 9; V (G (0x806)) = 9; me = 1; }
+        if (v == 14 && dead != 25) { if (tz != 3 || w[12] != 0x70E60001 || w[13]) { hang++; printf ("tryb %x\n", w[12]); } sec = 0; V (G (0x806)) = 14; }
+        if (v == 20) { if (sec) hang++; if ((w[14] >> 16 & 0x7F) != 0x3D || (w[14] & 0x3FFF) != 4 || (w[19] >> 16 & 0x7F) != 0x12 || (w[19] & 0x3FFF) || !walk (w[15])) hang++; V (G (0x806)) = 20; if (dead != 26) { u32 *o = buf + 1024 * 3 + (w[15] - 0x60000000) / 4; o[0] = w[17]; o[1] = w[18]; } }
+        if (v == 25) { if (sec || (w[20] >> 16 & 0x7F) != 0x46 || (w[20] & 0x3FFF) != 4 || w[21] != 4 || !walk (w[22])) hang++; V (G (0x806)) = 25; if (dead != 27) buf[1024 * 3 + (w[22] - 0x60000000) / 4] = w[24]; }
+        if (v == 12 && me == 1) { V (G (0x806)) = 12; if ((w[9] >> 28) == 4 && ((w[9] >> 8) & 0x3FFFF) == 0x883 && (w[9] & 0x7F) == 2 && dead != 15) { V (G (0x883)) = w[10]; V (G (0x884)) = w[11]; } }
+    }
+    if (a == G (0x1f991)) V (G (0x1f992)) &= ~v;
+    if (a == G (0x1a881)) sptp = !(v & 1) && gx && dead != 11;
+    if (a == G (0x23b07) && v == 1) V (0x3D8D010) |= 1u << 16;
+    if (a == G (0x883) && dead == 12) V (a) = 0;
+}
+static u32 mdt[1677], b02[496], zapm[0x800];
+static u64 smc (u32 fn, u64 info, u64 a, u64 b, u64 c, u64 *r1)
+{
+    *r1 = 0; if (!gx || !sptp || me != 1) hang++;
+    switch (fn) {
+    case 0x42000601: if (info != 1 || a != 0x02000601) hang++; *r1 = dead != 20; return 0;
+    case 0x42000207: if (info != 1 || a != 13) hang++; *r1 = 0; return 0;
+    case 0x42000201: if (tz || info != 0x82 || a != 13 || b != 0xA0030000 || memcmp (buf + 1024 * 48, mdt, 6708)) hang++; if (dead == 22) return (u64)-2; tz = 1; return 0;
+    case 0x42000202: if (tz != 1 || info != 3 || a != 13 || (b != 0x8B716000 && b != 0x8B715400) || c != 0x1000) hang++; if (dead == 23 || (dead == 28 && b == 0x8B716000)) { *r1 = 5; return 0; } tz = 2; zat = b; return 0;
+    case 0x42000205: if (tz != 2 || info != 1 || a != 13 || memcmp (zapm + (zat - 0x8B715400) / 4, b02, 0x7C0) || zapm[(zat - 0x8B715400) / 4 + 0x1F0]) hang++; if (dead == 24) { *r1 = 0x13; return 0; } tz = 3; return 0;
+    }
+    hang++; return (u64)-1;
+}
+static void us (u32 n) { (void)n; } static void step (int n) { if (n < steps) hang++; steps = n; }
+static void mkdb (void)
+{
+    unsigned char *b = (unsigned char *)db; memset (db, 0, sizeof db); db[1] = 0x0C0330DB;
+    unsigned short *h = (unsigned short *)(b + 8); h[0] = 3; h[1] = 0; h[2] = 0x100; h[3] = 3;
+    unsigned char *e = b + 144; memcpy (e, "mx.lvl", 6); *(unsigned short *)(e + 20) = 12; *(unsigned short *)(e + 22) = 0;
+    memcpy (e + 24, "gfx.lvl", 7); *(unsigned short *)(e + 44) = 16; *(unsigned short *)(e + 46) = 12;
+    memcpy (e + 48, "cx.lvl", 6); *(unsigned short *)(e + 68) = 12; *(unsigned short *)(e + 70) = 28; memcpy (e + 0x100 + 28, (unsigned short[6]){0, 16, 64, 128, 256, 384}, 12);
+    unsigned short mx[6] = {0, 16, 64, 128, 256, 384}, gf[8] = {0, 16, 48, 64, 128, 192, 256, 0}; memcpy (e + 0x100, mx, 12); memcpy (e + 0x100 + 12, gf, 16);
+}
+int main (void)
+{
+    int D[] = {0, 2, 3, 4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 28, 22, 23, 24, 25, 26, 27, 19}, z = 0;
+    for (u32 i = 0; i < 0x1800; i++) fw[i] = i * 0x01010101 + 7;
+    for (int i = 0; i < 1677; i++) mdt[i] = i * 31 + 5;
+    mdt[0] = 0x464C457F; mdt[34] = 0x7C0; mdt[35] = 0x08000007; for (int i = 0; i < 496; i++) b02[i] = i * 13 + 1;
+    for (int k = 0; k < 25; k++)
+    {
+        memset (H, 0, sizeof H); memset (buf, 0, sizeof buf); hf = dc = tz = 0; sec = 1; hsk = cpon = drained = me = 0; for (u32 i = 0; i < 0x2000; i++) sq[i] = i * 77 + 3; memset (zapm, 0x55, sizeof zapm); hang = gx = sptp = run = steps = 0; dead = D[k]; mkdb (); if (dead == 2) db[1] = 0;
+        V (0x145004) = 0x80000000; V (0x3D9106C) = 1; V (0x145014) = 0; V (0x152008) = 0x40; V (0x3D91098) = 0x4220; V (0x3D40000) = 1; V (G (0x1c400 + 0xff8)) = 0x20010004;
+        gx_t g = { rd, wr, us, step, fw, sizeof fw, sq, sizeof sq, buf, 0xA0000000, smc, mdt, dead == 19 ? 6000 : 6708, b02, 0x7C0, zapm }; u32 r[X_MAX]; int e = gx_run (&g, r);
+        int back = !(V (0x145004) & 1) && (V (0x3D9106C) & 1) && V (0x152008) == 0x40 && !(V (0x14500C) & 1) && !(V (0x12D038) & 1);
+        int ok = e == (dead == 28 ? 0 : dead) && ((dead && dead != 28) || (r[X_MEM0] == 0x4D323352 && r[X_MEM1] == 0x414D4F4B && r[X_MEM2] == 0x4650554B)) && !hang && !gx && !sptp && back && !run; if (!ok) z = 1;
+        printf ("usterka %d -> blad %d krok %d glosy %x init %x wpis %x uspienie %x zawieszenia %d przywrocone %d %s\n", dead, e, steps, r[X_VOTES], r[X_INIT], r[X_CPSCR0], r[X_SLUMBER], hang, back, ok ? "ok" : "ZLE");
+    }
+    puts (z ? "TEST_ZLE" : "TEST_OK"); return z;
+}

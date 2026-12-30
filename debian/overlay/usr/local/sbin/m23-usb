@@ -1,0 +1,15 @@
+#!/bin/sh
+# USB cable to the PC: serial console (ttyGS0) and network (usb0, phone is 172.16.42.1)
+G=/sys/kernel/config/usb_gadget/m23
+i=0; while [ -z "$(ls /sys/class/udc 2>/dev/null)" ]; do i=$((i+1)); [ $i -gt 20 ] && { echo "no USB device controller"; exit 0; }; sleep 1; done
+modprobe -q configfs; mountpoint -q /sys/kernel/config || mount -t configfs none /sys/kernel/config
+[ -d $G ] && exit 0
+set -e
+mkdir -p $G/strings/0x409 $G/configs/c.1/strings/0x409 $G/functions/acm.0 $G/functions/ncm.0; cd $G
+echo 0x1d6b > idVendor; echo 0x0104 > idProduct; echo 0x0200 > bcdDevice
+echo 0xef > bDeviceClass; echo 2 > bDeviceSubClass; echo 1 > bDeviceProtocol
+echo Linux > strings/0x409/manufacturer; echo "M23 Debian" > strings/0x409/product; echo m23deb > strings/0x409/serialnumber
+echo "serial + network" > configs/c.1/strings/0x409/configuration
+echo 02:4d:32:33:00:01 > functions/ncm.0/dev_addr; echo 02:4d:32:33:00:02 > functions/ncm.0/host_addr
+ln -s functions/acm.0 configs/c.1/; ln -s functions/ncm.0 configs/c.1/
+ls /sys/class/udc | head -n1 > UDC

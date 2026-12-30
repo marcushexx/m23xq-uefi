@@ -1,0 +1,105 @@
+// Runs wddm.c on the PC against a pretend Windows graphics kernel and a pretend GPU.
+#include "wddm.c"
+#undef INFO
+#include "frame.h"
+#define GPU_WIN 0x60000000u
+int __cdecl printf (const char *, ...); void *__cdecl malloc (size_t); void __cdecl free (void *); int __cdecl memcmp (const void *, const void *, size_t);
+extern int Allocs, Bad, Mapped, FailAlloc; void Quiet (void); __declspec (dllimport) void Sleep (unsigned long);
+static int Fails, Cases; static struct { MDL m; ULONG_PTR p[VID_MAX / PAGE_SIZE]; } VMdl; static unsigned *Vid; static unsigned *Win, Live, Marker, Runs, Hang, Starts, Stops, Slow, InitSt; static DRIVER_INITIALIZATION_DATA D; static int Reject;
+#define T(n, c) do { int ok_ = !!(c); Cases++; if (!ok_) Fails++; printf ("%s %s\n", ok_ ? "ok  " : "ZLE ", n); } while (0)
+NTSTATUS HwInit (void) { if (InitSt) return (NTSTATUS)InitSt; Marker = 1; return 0; } void HwExit (void) { Marker = 0; }
+volatile unsigned *HwWindow (void) { return Win; } volatile unsigned *HwVid (void) { return Vid; } void *HwVidMdl (void) { return &VMdl; } unsigned HwVidSize (void) { return VID_MAX; }
+int HwStart (BOOLEAN again) { Starts++; if (Starts > 1 && !again) return 0; Live = 1; return 1; } void HwStop (void) { if (Live) Stops++; Live = 0; } int HwLive (void) { return (int)Live; } void HwProven (void) { Marker = 0; }
+static unsigned Fast, Idles; int HwFast (void) { return (int)Fast; } void HwIdle (void) { Fast = 0; Idles++; }
+int HwSubmit (unsigned w) { (void)w; if (Slow) Sleep (Slow); if (!Live) return 0; if (Hang) { Live = 0; Hang = 0; return -1; } Runs++; Fast = 1; return 1; }
+static unsigned Lat, Lsz, Ln, Lp[2 * M23_LIST_MAX], Lists; int HwSubmitList (unsigned at, unsigned size, const unsigned *p, unsigned n) { Lat = at; Lsz = size; Ln = n; Lists++; for (unsigned i = 0; i < 2 * n; i++) Lp[i] = p[i]; return (int)Live; }
+static char Last[80]; void HwLog (const char *s) { int i = 0; for (; s[i] && i < 79; i++) Last[i] = s[i]; Last[i] = 0; } int HwCanLog (void) { return 1; } void HwLogHex (const char *s, unsigned v) { printf ("     %s %x\n", s, v); }
+NTSTATUS DxgkInitialize (PDRIVER_OBJECT a, PUNICODE_STRING b, PDRIVER_INITIALIZATION_DATA d) { (void)a; (void)b; D = *d; return Reject ? STATUS_INVALID_PARAMETER : 0; }
+static volatile unsigned Done[4096], Nd, Pre[64], PreLast[64], Np, Dpcs;
+static VOID Notify (HANDLE h, const DXGKARGCB_NOTIFY_INTERRUPT_DATA *n) { (void)h; if (n->InterruptType == DXGK_INTERRUPT_DMA_COMPLETED) Done[Nd++ % 4096] = n->DmaCompleted.SubmissionFenceId; else { Pre[Np % 64] = n->DmaPreempted.PreemptionFenceId; PreLast[Np++ % 64] = n->DmaPreempted.LastCompletedFenceId; } }
+static BOOLEAN QDpc (HANDLE h) { (void)h; Dpcs++; return TRUE; } static VOID NDpc (HANDLE h) { (void)h; }
+static volatile unsigned SyncFail, Refused;
+static NTSTATUS SyncX (HANDLE h, PKSYNCHRONIZE_ROUTINE f, PVOID c, ULONG m, PBOOLEAN r) { (void)h; (void)m; if (SyncFail) { Refused++; return STATUS_UNSUCCESSFUL; } *r = f (c); return 0; }
+static void *TheAlloc; static int Old, Held; static PVOID HData (const DXGKARGCB_GETHANDLEDATA *g) { (void)g; Old++; return 0; }      // what Windows 22631 does to a WDDM 2 driver
+static PVOID HAcq (const DXGKARGCB_GETHANDLEDATA *g, PDXGKARG_RELEASE_HANDLE r) { if (g->hObject != 0x4005 || g->Type != DXGK_HANDLE_ALLOCATION) return 0; Held++; *r = (void *)0x77; return TheAlloc; }
+static VOID HRel (const DXGKARGCB_RELEASEHANDLEDATA r) { if (r.ReleaseHandle != (void *)0x77 || r.Type != DXGK_HANDLE_ALLOCATION) Bad++; Held--; }
+static int WaitN (volatile unsigned *v, unsigned n) { for (int i = 0; i < 400 && *v < n; i++) Sleep (5); return *v >= n; }
+static UINT Fn = 100;
+static NTSTATUS Page1 (HANDLE ad, DXGKARG_BUILDPAGINGBUFFER *b, UCHAR *dma, priv_t *pv) { DXGKARG_SUBMITCOMMAND s = {0}; NTSTATUS st; b->pDmaBuffer = dma; b->DmaSize = PAGE_SIZE; b->pDmaBufferPrivateData = pv; b->DmaBufferPrivateDataSize = sizeof *pv; st = D.DxgkDdiBuildPagingBuffer (ad, b); if (st) return st; s.pDmaBufferPrivateData = pv; s.Flags.Paging = 1; s.DmaBufferSubmissionEndOffset = (UINT)((UCHAR *)b->pDmaBuffer - dma); s.SubmissionFenceId = ++Fn; { unsigned n = Nd + 1; st = D.DxgkDdiSubmitCommand (ad, &s); return WaitN (&Nd, n) ? st : -1; } }
+int __cdecl main (void)
+{
+    PVOID ad = 0; DXGK_START_INFO si = {0}; DXGKRNL_INTERFACE dx = {0}; ULONG ns = 9, nc = 9; HANDLE A; unsigned i, n; NTSTATUS st;
+    Quiet (); Win = malloc (0x200000); for (i = 0; i < 0x80000; i++) Win[i] = 0; Vid = malloc (VID_MAX); for (i = 0; i < VID_MAX / 4; i++) Vid[i] = 0; for (i = 0; i < VID_MAX / PAGE_SIZE; i++) VMdl.p[i] = 0x90000 + (i * 7919) % 32768;
+    InitSt = (unsigned)STATUS_DEVICE_NOT_READY; T ("przy starcie Windows sterownik odmawia", DriverEntry (0, 0) == STATUS_DEVICE_NOT_READY && !D.Version); InitSt = 0;
+    Reject = 1; T ("odrzucenie przez Windows sprzata znacznik", DriverEntry (0, 0) < 0 && !Marker); Reject = 0;
+    T ("rejestracja", !DriverEntry (0, 0) && D.Version == 0x5023 && Marker);
+    { void **p = (void **)&D.DxgkDdiAddDevice; int have = 0; for (i = 0; i < (sizeof D - 8) / 8; i++) have += p[i] != 0; printf ("     funkcji %d\n", have); }
+    dx.DxgkCbNotifyInterrupt = (void *)Notify; dx.DxgkCbQueueDpc = (void *)QDpc; dx.DxgkCbNotifyDpc = (void *)NDpc; dx.DxgkCbSynchronizeExecution = (void *)SyncX; dx.DxgkCbGetHandleData = (void *)HData; dx.DxgkCbAcquireHandleData = (void *)HAcq; dx.DxgkCbReleaseHandleData = (void *)HRel;
+    T ("dodanie", !D.DxgkDdiAddDevice (0, &ad) && ad); A = ad;
+    T ("start bez ekranu", !D.DxgkDdiStartDevice (ad, &si, &dx, &ns, &nc) && !ns && !nc);
+    { m23_info_t o = {0}; DXGKARG_QUERYADAPTERINFO q = {0}; q.Type = DXGKQAITYPE_UMDRIVERPRIVATE; q.pOutputData = &o; q.OutputDataSize = sizeof o; T ("GPU nie blokuje startu", !D.DxgkDdiQueryAdapterInfo (A, &q) && o.magic == M23_MAGIC && !o.live && Marker); q.OutputDataSize = 4; T ("za maly bufor", D.DxgkDdiQueryAdapterInfo (A, &q) == STATUS_BUFFER_TOO_SMALL); }
+    { DXGK_DRIVERCAPS c; DXGKARG_QUERYADAPTERINFO q = {0}; q.Type = DXGKQAITYPE_DRIVERCAPS; q.pOutputData = &c; q.OutputDataSize = sizeof c; T ("mozliwosci", !D.DxgkDdiQueryAdapterInfo (A, &q) && c.SupportPerEngineTDR && c.PresentationCaps.SupportKernelModeCommandBuffer && c.PreemptionCaps.GraphicsPreemptionGranularity && c.PreemptionCaps.ComputePreemptionGranularity && c.FlipCaps.FlipOnVSyncMmIo && D.DxgkDdiRenderKm && c.WDDMVersion == DXGKDDI_WDDMv2 && !c.MemoryManagementCaps.VirtualAddressingSupported && !c.MemoryManagementCaps.GpuMmuSupported && c.SchedulingCaps.MultiEngineAware && c.GpuEngineTopology.NbAsymetricProcessingNodes == 1); q.Type = 999; T ("nieznane pytanie", D.DxgkDdiQueryAdapterInfo (A, &q) == STATUS_NOT_SUPPORTED); }
+    { DXGK_QUERYSEGMENTOUT3 o = {0}; DXGK_SEGMENTDESCRIPTOR3 s[2]; DXGKARG_QUERYADAPTERINFO q = {0}; int a; q.Type = DXGKQAITYPE_QUERYSEGMENT3; q.pOutputData = &o; q.OutputDataSize = sizeof o; a = !D.DxgkDdiQueryAdapterInfo (A, &q) && o.NbSegment == 2; o.pSegmentDescriptor = s; T ("pamiec karty", a && !D.DxgkDdiQueryAdapterInfo (A, &q) && s[1].Size == VID_SIZE && s[1].CpuTranslatedAddress.QuadPart && s[0].Flags.Aperture && !s[1].Flags.Aperture); }
+    { DXGK_QUERYSEGMENTOUT4 o = {0}; UCHAR *g = malloc (0x200); DXGK_SEGMENTDESCRIPTOR4 *a, *b; DXGKARG_QUERYADAPTERINFO q = {0}; int k, r; for (i = 0; i < 0x200; i++) g[i] = 0xEE; q.Type = DXGKQAITYPE_QUERYSEGMENT4; q.pOutputData = &o; q.OutputDataSize = sizeof o; k = !D.DxgkDdiQueryAdapterInfo (A, &q) && o.NbSegment == 2;
+      o.pSegmentDescriptor = g; o.SegmentDescriptorStride = 0x70; r = !D.DxgkDdiQueryAdapterInfo (A, &q); a = (void *)g; b = (void *)(g + 0x70); T ("pamiec karty w ukladzie 2.0", k && r && a->Flags.Aperture && a->Size == AP_SIZE && !b->Flags.Aperture && b->Size == VID_SIZE && b->CpuTranslatedAddress.QuadPart == (LONGLONG)(ULONG_PTR)HwVidMdl () && g[0xE0] == 0xEE && o.PagingBufferSegmentId == SEG_AP);
+      o.SegmentDescriptorStride = 8; T ("za krotki opis odrzucony", D.DxgkDdiQueryAdapterInfo (A, &q) < 0); }
+    { DXGK_PHYSICALADAPTERCAPS c = {0}; DXGKARG_QUERYADAPTERINFO q = {0}; DXGKARG_GETNODEMETADATA m; q.Type = DXGKQAITYPE_PHYSICALADAPTERCAPS; q.pOutputData = &c; q.OutputDataSize = 20; T ("liczbe silnikow wpisuje Windows", D.DxgkDdiQueryAdapterInfo (A, &q) < 0 && !c.NumExecutionNodes); T ("jeden silnik", !D.DxgkDdiGetNodeMetadata (A, 0, &m) && m.EngineType == DXGK_ENGINE_TYPE_3D && D.DxgkDdiGetNodeMetadata (A, 1, &m) < 0); }
+    { UCHAR *dma = malloc (PAGE_SIZE); priv_t pv = {0}; DXGKARG_BUILDPAGINGBUFFER b = {0}; struct { MDL m; } md = {0}; unsigned *sys = malloc (0x4000), ok = 1; for (i = 0; i < 0x1000; i++) sys[i] = i * 77;
+      b.Operation = DXGK_OPERATION_FILL; b.Fill.FillSize = 0x3000; b.Fill.FillPattern = 0xABCD1234; b.Fill.Destination.SegmentId = SEG_VID; b.Fill.Destination.SegmentAddress.QuadPart = 0x1000; st = Page1 (A, &b, dma, &pv);
+      T ("wypelnienie", !st && Vid[0x1000 / 4] == 0xABCD1234 && Vid[0x3FFC / 4] == 0xABCD1234 && !Vid[0x4000 / 4] && !Vid[0xFFC / 4]);
+      md.m.ByteCount = 0x4000; md.m.MappedSystemVa = sys; RtlZeroMemory (&b, sizeof b); b.Operation = DXGK_OPERATION_TRANSFER; b.Transfer.TransferSize = 0x2000; b.Transfer.Source.pMdl = &md.m; b.Transfer.MdlOffset = 1; b.Transfer.Destination.SegmentId = SEG_VID; b.Transfer.Destination.SegmentAddress.QuadPart = 0x8000; st = Page1 (A, &b, dma, &pv);
+      for (i = 0; i < 0x800; i++) ok &= Vid[0x8000 / 4 + i] == (i + 0x400) * 77; T ("RAM do karty", !st && ok && !Mapped);
+      RtlZeroMemory (&b, sizeof b); b.Operation = DXGK_OPERATION_TRANSFER; b.Transfer.TransferSize = 0x1000; b.Transfer.Source.SegmentId = SEG_VID; b.Transfer.Source.SegmentAddress.QuadPart = 0x9000; b.Transfer.Destination.pMdl = &md.m; st = Page1 (A, &b, dma, &pv);
+      for (ok = 1, i = 0; i < 0x400; i++) ok &= sys[i] == (i + 0x800) * 77; T ("karta do RAM", !st && ok && !Mapped);
+      Vid[VID_SIZE / 4 - 1] = 5; RtlZeroMemory (&b, sizeof b); b.Operation = DXGK_OPERATION_FILL; b.Fill.FillSize = 0x2000; b.Fill.Destination.SegmentId = SEG_VID; b.Fill.Destination.SegmentAddress.QuadPart = VID_SIZE - 0x1000; st = Page1 (A, &b, dma, &pv); T ("wypelnienie poza pamiec odrzucone, praca zakonczona", !st && Vid[VID_SIZE / 4 - 1] == 5);
+      b.pDmaBuffer = dma; b.DmaSize = 16; T ("brak miejsca w buforze", D.DxgkDdiBuildPagingBuffer (A, &b) == STATUS_GRAPHICS_INSUFFICIENT_DMA_BUFFER);
+      { DXGK_QUERYSEGMENTOUT3 o = {0}; DXGK_SEGMENTDESCRIPTOR3 g[2]; DXGKARG_QUERYADAPTERINFO q = {0}; const UCHAR *m; q.Type = DXGKQAITYPE_QUERYSEGMENT3; q.pOutputData = &o; q.OutputDataSize = sizeof o; o.pSegmentDescriptor = g; D.DxgkDdiQueryAdapterInfo (A, &q); m = (const UCHAR *)(ULONG_PTR)g[1].CpuTranslatedAddress.QuadPart;
+        // the read that crashed the phone: page number k at +0x30 + 8k of whatever CpuTranslatedAddress points to
+        ok = 1; for (i = 0; ok && i < VID_SIZE / PAGE_SIZE; i++) ok &= *(const ULONGLONG *)(m + 8 * (i + 6)) == VMdl.p[i]; T ("lista stron karty dla programow", ok); }
+      b.Operation = DXGK_OPERATION_MAP_APERTURE_SEGMENT; b.DmaSize = PAGE_SIZE; b.pDmaBuffer = dma; T ("mapowanie bez polecen", !D.DxgkDdiBuildPagingBuffer (A, &b) && b.pDmaBuffer == dma); }
+    {
+        DXGKARG_CREATEDEVICE cd = {0}; DXGKARG_CREATECONTEXT cc = {0}; m23_alloc_t pa = { M23_MAGIC, 0x10C000 }; DXGK_ALLOCATIONINFO ai = {0}; DXGKARG_CREATEALLOCATION ca = {0}; DXGK_OPENALLOCATIONINFO oi = {0}; DXGKARG_OPENALLOCATION oa = {0}; void *al; HANDLE hd, hc;
+        unsigned cmd[F_WORDS], *dma = malloc (CMD_MAX), np = 0; D3DDDI_PATCHLOCATIONLIST pl[64] = {0}, po[64]; DXGK_ALLOCATIONLIST L = {0}; DXGKARG_RENDER r = {0}; priv_t pv = {0}; DXGKARG_SUBMITCOMMAND s = {0}; DXGKARG_PATCH p = {0}; unsigned base = 0x6420000; int ok = 1;
+        T ("urzadzenie i kontekst", !D.DxgkDdiCreateDevice (A, &cd) && (hd = cd.hDevice) && !D.DxgkDdiCreateContext (hd, &cc) && (hc = cc.hContext)); cc.NodeOrdinal = 1; T ("zly silnik", D.DxgkDdiCreateContext (hd, &cc) < 0);
+        ca.NumAllocations = 1; ca.pAllocationInfo = &ai; ai.pPrivateDriverData = &pa; ai.PrivateDriverDataSize = sizeof pa; st = D.DxgkDdiCreateAllocation (A, &ca); al = ai.hAllocation; T ("pamiec programu", !st && ai.Size == 0x10C000 && ai.SupportedWriteSegmentSet == 2);
+        { DXGK_ALLOCATIONINFO b[2] = {0}; m23_alloc_t x = { M23_MAGIC, VID_SIZE + 1 }; int k = Allocs; b[0] = ai; b[1].pPrivateDriverData = &x; b[1].PrivateDriverDataSize = 8; ca.NumAllocations = 2; ca.pAllocationInfo = b; T ("za duza pamiec odrzucona bez wycieku", D.DxgkDdiCreateAllocation (A, &ca) < 0 && Allocs == k); }
+        oi.hAllocation = 0x4005; TheAlloc = al; oa.NumAllocations = 1; oa.pOpenAllocation = &oi; T ("otwarcie", !D.DxgkDdiOpenAllocation (hd, &oa) && oi.hDeviceSpecificAllocation && !Old && !Held);
+        { DXGK_OPENALLOCATIONINFO x = {0}; DXGKARG_OPENALLOCATION y = {0}; int k = Allocs; x.hAllocation = 0x4006; y.NumAllocations = 1; y.pOpenAllocation = &x; T ("nieznana pamiec odrzucona bez wycieku", D.DxgkDdiOpenAllocation (hd, &y) < 0 && Allocs == k && !Held); }
+        for (i = 0; i < F_WORDS; i++) { const unsigned *f = i < 86 ? FILL + i : i < 488 ? TRI1 + i - 86 : TRI2 + i - 488; cmd[i] = *f; if (*f >= 0x60034000 && *f < 0x60140000) { cmd[i] = 0; pl[np].PatchOffset = 4 * i; pl[np++].AllocationOffset = *f - 0x60034000; } }
+        printf ("     adresow do wpisania %u\n", np); T ("tyle adresow, ile w scenie", np == 15);
+        L.hDeviceSpecificAllocation = oi.hDeviceSpecificAllocation; r.pCommand = cmd; r.CommandLength = sizeof cmd; r.pDmaBuffer = dma; r.DmaSize = CMD_MAX; r.pDmaBufferPrivateData = &pv; r.DmaBufferPrivateDataSize = sizeof pv; r.pAllocationList = &L; r.AllocationListSize = 1; r.pPatchLocationListIn = pl; r.PatchLocationListInSize = np; r.pPatchLocationListOut = po; r.PatchLocationListOutSize = 64;
+        if (!Live) T ("rysowanie przed wlaczeniem GPU odrzucone", D.DxgkDdiRender (hc, &r) < 0);
+        T ("GPU wlacza sie samo", WaitN (&Live, 1)); T ("znacznik awarii zostaje do sprawdzenia", Marker);
+#define RST() (r.pDmaBuffer = dma, r.pPatchLocationListOut = po, r.CommandLength = sizeof cmd, r.pCommand = cmd)
+        RST (); T ("polecenia przyjete", !D.DxgkDdiRender (hc, &r) && (UCHAR *)r.pDmaBuffer == (UCHAR *)dma + sizeof cmd && r.pPatchLocationListOut == po + np);
+        L.SegmentId = SEG_VID; L.PhysicalAddress.QuadPart = base; p.pDmaBuffer = dma; p.pDmaBufferPrivateData = &pv; p.pAllocationList = &L; p.AllocationListSize = 1; p.pPatchLocationList = po; p.PatchLocationListSize = p.PatchLocationListSubmissionLength = np; T ("adresy", !D.DxgkDdiPatch (A, &p));
+        s.pDmaBufferPrivateData = &pv; s.DmaBufferSubmissionEndOffset = sizeof cmd; s.SubmissionFenceId = ++Fn; n = Nd + 1; T ("wykonanie", !D.DxgkDdiSubmitCommand (A, &s) && WaitN (&Nd, n) && Runs == 1 && Done[(Nd - 1) % 4096] == Fn);
+        for (i = 0; i < F_WORDS; i++) { unsigned f = i < 86 ? FILL[i] : i < 488 ? TRI1[i - 86] : TRI2[i - 488]; if (f >= 0x60034000 && f < 0x60140000) f += VID_VA - GPU_WIN + base - 0x34000; ok &= Win[CMD_OFF / 4 + i] == f; } T ("GPU dostaje wlasciwe polecenia i adresy", ok);
+        RST (); pl[0].PatchOffset = sizeof cmd; T ("adres poza poleceniami odrzucony", D.DxgkDdiRender (hc, &r) < 0); pl[0].PatchOffset = 2; RST (); T ("krzywy adres odrzucony", D.DxgkDdiRender (hc, &r) < 0); pl[0].PatchOffset = 36; pl[0].AllocationIndex = 1; RST (); T ("obca pamiec odrzucona", D.DxgkDdiRender (hc, &r) < 0); pl[0].AllocationIndex = 0; n = pl[0].AllocationOffset; pl[0].AllocationOffset = 0x10C000; RST (); T ("adres za pamiecia odrzucony", D.DxgkDdiRender (hc, &r) < 0); pl[0].AllocationOffset = n;
+        RST (); r.pCommand = (void *)0x10; T ("zly wskaznik programu nie wywraca systemu", D.DxgkDdiRender (hc, &r) == STATUS_INVALID_PARAMETER);
+        RST (); r.DmaSize = 100; T ("za maly bufor polecen", D.DxgkDdiRender (hc, &r) == STATUS_GRAPHICS_INSUFFICIENT_DMA_BUFFER); r.DmaSize = CMD_MAX;
+        RST (); D.DxgkDdiRender (hc, &r); D.DxgkDdiPatch (A, &p);
+        { unsigned d0 = Nd, f0 = Fn, good = 1; for (i = 0; i < 3000; i++) { s.SubmissionFenceId = ++Fn; while (D.DxgkDdiSubmitCommand (A, &s)) Sleep (1); } T ("3000 obrazkow", WaitN (&Nd, d0 + 3000)); for (i = 0; i < 3000; i++) good &= Done[(d0 + i) % 4096] == f0 + 1 + i; T ("kolejnosc zakonczen", good && Runs == 3001 && Dpcs == Nd); }
+        {   // a command list: the memory's address is filled in, the rest arrives as the program wrote it
+            unsigned q[8] = { M23_LIST, 0, 0x200000, 2, 0x100, 7, 0x2000, 9 }; D3DDDI_PATCHLOCATIONLIST one = {0}; one.PatchOffset = 4; L.PhysicalAddress.QuadPart = 0x600000; r.pPatchLocationListIn = &one; r.PatchLocationListInSize = 1;
+            r.pDmaBuffer = dma; r.pPatchLocationListOut = po; r.pCommand = q; r.CommandLength = sizeof q; st = D.DxgkDdiRender (hc, &r); p.PatchLocationListSize = p.PatchLocationListSubmissionLength = 1; D.DxgkDdiPatch (A, &p);
+            s.DmaBufferSubmissionEndOffset = sizeof q; s.SubmissionFenceId = ++Fn; n = Nd + 1; D.DxgkDdiSubmitCommand (A, &s); T ("lista polecen", !st && WaitN (&Nd, n) && Lists == 1 && Lat == VID_VA + 0x600000 && Lsz == 0x200000 && Ln == 2 && Lp[0] == 0x100 && Lp[1] == 7 && Lp[2] == 0x2000 && Lp[3] == 9);
+            q[3] = 200; r.pDmaBuffer = dma; r.pPatchLocationListOut = po; st = D.DxgkDdiRender (hc, &r); s.SubmissionFenceId = ++Fn; n = Nd + 1; D.DxgkDdiSubmitCommand (A, &s); T ("lista z klamliwa dlugoscia pominieta", !st && WaitN (&Nd, n) && Lists == 1);
+            { m23_alloc_t b2 = { M23_MAGIC, 0x4000000 }; DXGK_ALLOCATIONINFO z = {0}; DXGKARG_CREATEALLOCATION y = {0}; DXGKARG_DESTROYALLOCATION d = {0}; HANDLE hl[1]; z.pPrivateDriverData = &b2; z.PrivateDriverDataSize = sizeof b2; y.NumAllocations = 1; y.pAllocationInfo = &z; T ("duza pamiec wyrownana do 2 MB", !D.DxgkDdiCreateAllocation (A, &y) && z.Alignment == 0x200000); hl[0] = z.hAllocation; d.NumAllocations = 1; d.pAllocationList = hl; D.DxgkDdiDestroyAllocation (A, &d); }
+            L.PhysicalAddress.QuadPart = base; r.pPatchLocationListIn = pl; r.PatchLocationListInSize = np; RST (); D.DxgkDdiRender (hc, &r); p.PatchLocationListSize = p.PatchLocationListSubmissionLength = np; D.DxgkDdiPatch (A, &p); s.DmaBufferSubmissionEndOffset = sizeof cmd;
+        }
+        { DXGKARG_PREEMPTCOMMAND pc = {0}; Slow = 60; n = Np + 1; s.SubmissionFenceId = ++Fn; D.DxgkDdiSubmitCommand (A, &s); pc.PreemptionFenceId = 777; D.DxgkDdiPreemptCommand (A, &pc); T ("wywlaszczenie po zakonczeniu pracy", WaitN (&Np, n) && Pre[(Np - 1) % 64] == 777 && PreLast[(Np - 1) % 64] == Fn); Slow = 0; }
+        { DXGKARG_QUERYCURRENTFENCE f = {0}; T ("ostatni numer", !D.DxgkDdiQueryCurrentFence (A, &f) && f.CurrentFence == Fn); }
+        { unsigned d0; Slow = 80; d0 = Nd; for (i = 0; i < 3; i++) { s.SubmissionFenceId = ++Fn; D.DxgkDdiSubmitCommand (A, &s); } Sleep (20); st = D.DxgkDdiResetFromTimeout (A); n = Nd; Slow = 0; Sleep (50); T ("reset karty porzuca prace", !st && Nd == n && n - d0 <= 1); T ("po resecie dziala", !D.DxgkDdiRestartFromTimeout (A)); n = Nd + 1; s.SubmissionFenceId = ++Fn; D.DxgkDdiSubmitCommand (A, &s); T ("obrazek po resecie", WaitN (&Nd, n) && Done[(Nd - 1) % 4096] == Fn); }
+        T ("bez pracy GPU zwalnia", ({ for (i = 0; i < 400 && Fast; i++) Sleep (5); !Fast && Idles; }));
+        T ("znacznik awarii znika po probie", ({ for (i = 0; i < 600 && Marker; i++) Sleep (5); !Marker; }));
+        FailAlloc = 0; T ("brak pamieci", D.DxgkDdiCreateDevice (A, &cd) < 0); FailAlloc = -1;
+        Hang = 1; n = Nd + 1; s.SubmissionFenceId = ++Fn; D.DxgkDdiSubmitCommand (A, &s); T ("zawieszone GPU nie blokuje Windows", WaitN (&Nd, n) && !Live); RST (); T ("potem rysowanie odrzucone", D.DxgkDdiRender (hc, &r) < 0);
+        Live = 1; T ("wylaczanie telefonu", !D.DxgkDdiSetPowerState (ad, DISPLAY_ADAPTER_HW_ID, PowerDeviceD3, PowerActionShutdownOff) && !Live); D.DxgkDdiSetPowerState (ad, DISPLAY_ADAPTER_HW_ID, PowerDeviceD0, PowerActionNone); Sleep (100); T ("po zwyklym uspieniu bez drugiego startu", Starts == 1);
+        D.DxgkDdiSetPowerState (ad, DISPLAY_ADAPTER_HW_ID, PowerDeviceD3, PowerActionHibernate); D.DxgkDdiSetPowerState (ad, DISPLAY_ADAPTER_HW_ID, PowerDeviceD0, PowerActionNone); T ("po hibernacji GPU wraca", WaitN (&Live, 1) && Starts == 2);
+        { HANDLE ol[1] = { oi.hDeviceSpecificAllocation }; DXGKARG_CLOSEALLOCATION c = {0}; DXGKARG_DESTROYALLOCATION d = {0}; HANDLE hl[1] = { al }; c.NumAllocations = 1; c.pOpenHandleList = ol; d.NumAllocations = 1; d.pAllocationList = hl; D.DxgkDdiCloseAllocation (hd, &c); D.DxgkDdiDestroyAllocation (A, &d); D.DxgkDdiDestroyContext (hc); D.DxgkDdiDestroyDevice (hd); }
+    }
+    T ("zatrzymanie", !D.DxgkDdiStopDevice (ad) && !Live);
+    { int s0 = Starts; SyncFail = 1; st = D.DxgkDdiStartDevice (ad, &si, &dx, &ns, &nc); T ("bez powiadomien GPU sie nie wlacza", !st && WaitN (&Refused, 1) && (Sleep (300), !Live) && Starts == s0); D.DxgkDdiStopDevice (ad); SyncFail = 0; }
+    D.DxgkDdiRemoveDevice (ad); D.DxgkDdiUnload (); T ("bez wyciekow", !Allocs && !Mapped && !Bad); printf ("%d przypadkow, zle %d %s\n", Cases, Fails, Fails ? "TEST_ZLE" : "TEST_OK"); return Fails != 0;
+}

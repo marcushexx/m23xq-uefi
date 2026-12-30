@@ -1,0 +1,1355 @@
+diff --git a/Silicon/Qualcomm/QcomPkg/Library/ErrataPatchesLib/ShellCode.h b/Silicon/Qualcomm/QcomPkg/Library/ErrataPatchesLib/ShellCode.h
+index 9cae0be..b81506b 100644
+--- a/Silicon/Qualcomm/QcomPkg/Library/ErrataPatchesLib/ShellCode.h
++++ b/Silicon/Qualcomm/QcomPkg/Library/ErrataPatchesLib/ShellCode.h
+@@ -11,6 +11,338 @@
+ STATIC
+ UINT8
+ TransferToKernelShellCode[] = {
++  // M23 trap
++  0x08, 0x08, 0x40, 0xF9,
++  0x02, 0x19, 0x40, 0xF9,
++  0x08, 0x41, 0x40, 0xB9,
++  0xA3, 0xFF, 0xFF, 0x10,
++  0x03, 0x78, 0x08, 0xD5,
++  0xDF, 0x3F, 0x03, 0xD5,
++  0x09, 0x74, 0x38, 0xD5,
++  0x29, 0x01, 0x03, 0xCA,
++  0xE9, 0x04, 0x00, 0x37,
++  0x29, 0xBD, 0x4C, 0xD3,
++  0xA9, 0x04, 0x00, 0xB5,
++  0x27, 0x42, 0x3B, 0xD5,
++  0xDF, 0x4F, 0x03, 0xD5,
++  0x04, 0x04, 0x80, 0xD2,
++  0x23, 0x7E, 0x0B, 0xD5,
++  0x63, 0x00, 0x01, 0x91,
++  0x84, 0x04, 0x00, 0xF1,
++  0xA1, 0xFF, 0xFF, 0x54,
++  0x9F, 0x3F, 0x03, 0xD5,
++  0x0D, 0x10, 0x38, 0xD5,
++  0xA9, 0xF9, 0x7F, 0x92,
++  0x29, 0xF9, 0x7D, 0x92,
++  0x09, 0x10, 0x18, 0xD5,
++  0xDF, 0x3F, 0x03, 0xD5,
++  0x04, 0x00, 0x80, 0xD2,
++  0x04, 0x37, 0xB6, 0xF2,
++  0x45, 0x00, 0x80, 0xD2,
++  0x85, 0x08, 0x00, 0xF9,
++  0x82, 0xA0, 0x04, 0xA9,
++  0x81, 0x30, 0x00, 0xF9,
++  0x04, 0x00, 0x9C, 0xD2,
++  0x04, 0x37, 0xB6, 0xF2,
++  0x85, 0x04, 0x40, 0x91,
++  0xA6, 0x04, 0x40, 0xB2,
++  0x86, 0x00, 0x00, 0xF9,
++  0x26, 0xE0, 0x80, 0xD2,
++  0x06, 0x0C, 0xE0, 0xF2,
++  0x09, 0x01, 0x80, 0xD2,
++  0x0A, 0x00, 0xA8, 0xD2,
++  0xA6, 0x84, 0x00, 0xF8,
++  0xC6, 0x00, 0x0A, 0x8B,
++  0x29, 0x05, 0x00, 0xF1,
++  0xA1, 0xFF, 0xFF, 0x54,
++  0x9F, 0x3F, 0x03, 0xD5,
++  0x0D, 0x10, 0x18, 0xD5,
++  0xDF, 0x3F, 0x03, 0xD5,
++  0x27, 0x42, 0x1B, 0xD5,
++  0x06, 0x00, 0x9A, 0x52,
++  0x66, 0x20, 0xA0, 0x72,
++  0x1F, 0x01, 0x06, 0x6B,
++  0x21, 0x23, 0x00, 0x54,
++  0xE3, 0x6F, 0x84, 0x52,
++  0x63, 0xA0, 0xBA, 0x72,
++  0xE4, 0x7F, 0x88, 0x52,
++  0xC4, 0x22, 0xBA, 0x72,
++  0x06, 0x0A, 0x85, 0xD2,
++  0xA6, 0x04, 0xA0, 0xF2,
++  0x45, 0x00, 0x06, 0x8B,
++  0xA7, 0x00, 0x40, 0xB9,
++  0xA9, 0x18, 0x40, 0xB9,
++  0xFF, 0x00, 0x03, 0x6B,
++  0x20, 0x01, 0x44, 0x7A,
++  0x20, 0x01, 0x00, 0x54,
++  0x06, 0x00, 0x84, 0xD2,
++  0xE6, 0x04, 0xA0, 0xF2,
++  0x45, 0x00, 0x06, 0x8B,
++  0xA7, 0x00, 0x40, 0xB9,
++  0xA9, 0x18, 0x40, 0xB9,
++  0xFF, 0x00, 0x03, 0x6B,
++  0x20, 0x01, 0x44, 0x7A,
++  0xA1, 0x20, 0x00, 0x54,
++  0xE2, 0x03, 0x05, 0xAA,
++  0xE3, 0x00, 0x00, 0x10,
++  0x06, 0x7E, 0x80, 0xD2,
++  0x67, 0x44, 0x40, 0xB8,
++  0x47, 0x44, 0x00, 0xB8,
++  0xC6, 0x10, 0x00, 0xF1,
++  0xA1, 0xFF, 0xFF, 0x54,
++  0xFD, 0x00, 0x00, 0x14,
++  0xDF, 0x4F, 0x03, 0xD5,
++  0x10, 0x00, 0x9C, 0xD2,
++  0x10, 0x37, 0xB6, 0xF2,
++  0x9F, 0x3F, 0x03, 0xD5,
++  0x10, 0x20, 0x18, 0xD5,
++  0x51, 0x20, 0x38, 0xD5,
++  0x31, 0xFA, 0x78, 0x92,
++  0x51, 0x20, 0x18, 0xD5,
++  0xDF, 0x3F, 0x03, 0xD5,
++  0x1F, 0x87, 0x08, 0xD5,
++  0x9F, 0x3F, 0x03, 0xD5,
++  0xDF, 0x3F, 0x03, 0xD5,
++  0x10, 0x00, 0x80, 0xD2,
++  0x30, 0x37, 0xB6, 0xF2,
++  0x11, 0xFE, 0x41, 0xF9,
++  0x31, 0x1D, 0x00, 0xB5,
++  0xF1, 0x03, 0x00, 0x91,
++  0x00, 0x06, 0x01, 0xA9,
++  0x02, 0x0E, 0x02, 0xA9,
++  0x04, 0x7A, 0x03, 0xA9,
++  0x20, 0x40, 0x38, 0xD5,
++  0x01, 0x52, 0x38, 0xD5,
++  0x00, 0x06, 0x04, 0xA9,
++  0x00, 0x60, 0x38, 0xD5,
++  0x01, 0xFD, 0xFF, 0x10,
++  0x00, 0x06, 0x05, 0xA9,
++  0x02, 0x82, 0x01, 0x91,
++  0x03, 0x04, 0x80, 0xD2,
++  0x20, 0x06, 0xC1, 0xA8,
++  0x40, 0x04, 0x81, 0xA8,
++  0x63, 0x04, 0x00, 0xF1,
++  0xA1, 0xFF, 0xFF, 0x54,
++  0xA0, 0x49, 0x86, 0xD2,
++  0x60, 0x46, 0xA8, 0xF2,
++  0xA0, 0xEA, 0xC8, 0xF2,
++  0x60, 0x68, 0xE9, 0xF2,
++  0xE1, 0x03, 0x20, 0xAA,
++  0x00, 0x06, 0x00, 0xA9,
++  0x00, 0xFE, 0x01, 0xF9,
++  0x03, 0x08, 0x80, 0xD2,
++  0xE2, 0x03, 0x10, 0xAA,
++  0x04, 0x02, 0x10, 0x91,
++  0x05, 0x02, 0x20, 0x91,
++  0x40, 0x04, 0xC1, 0xA8,
++  0x80, 0x04, 0x81, 0xA8,
++  0xA0, 0x04, 0x81, 0xA8,
++  0x63, 0x04, 0x00, 0xF1,
++  0x81, 0xFF, 0xFF, 0x54,
++  0x03, 0x06, 0x80, 0xD2,
++  0x30, 0x7E, 0x0B, 0xD5,
++  0x10, 0x02, 0x01, 0x91,
++  0x63, 0x04, 0x00, 0xF1,
++  0xA1, 0xFF, 0xFF, 0x54,
++  0x9F, 0x3F, 0x03, 0xD5,
++  0x4F, 0xF9, 0xFF, 0x10,
++  0xFF, 0x2D, 0x40, 0xF2,
++  0x01, 0x18, 0x00, 0x54,
++  0x00, 0x3C, 0x80, 0xD2,
++  0x40, 0x15, 0xA0, 0xF2,
++  0xE9, 0x69, 0x60, 0xF8,
++  0x0E, 0x00, 0x80, 0xD2,
++  0x4E, 0x37, 0xB6, 0xF2,
++  0xF0, 0x03, 0x0E, 0xAA,
++  0x0D, 0x0C, 0x80, 0x52,
++  0x09, 0x78, 0x08, 0xD5,
++  0xDF, 0x3F, 0x03, 0xD5,
++  0x00, 0x74, 0x38, 0xD5,
++  0x60, 0x05, 0x00, 0x37,
++  0x2A, 0x19, 0x40, 0xF9,
++  0x2B, 0x51, 0x40, 0x79,
++  0x4C, 0x03, 0x80, 0x52,
++  0x1A, 0x00, 0x00, 0x94,
++  0x2A, 0x21, 0x40, 0xF9,
++  0x2B, 0x71, 0x40, 0x79,
++  0x4C, 0x01, 0x80, 0x52,
++  0x16, 0x00, 0x00, 0x94,
++  0x20, 0x2D, 0x41, 0xB9,
++  0xC0, 0x45, 0x00, 0xB8,
++  0x20, 0x85, 0x58, 0xA9,
++  0x22, 0xCD, 0x40, 0xF9,
++  0xC0, 0x05, 0x81, 0xA8,
++  0xC2, 0x85, 0x00, 0xF8,
++  0xAD, 0x05, 0x00, 0x71,
++  0x60, 0x03, 0x00, 0x54,
++  0x20, 0x05, 0x40, 0xF9,
++  0x40, 0x01, 0x00, 0xB5,
++  0x20, 0x01, 0x40, 0xF9,
++  0x00, 0x01, 0x00, 0xB5,
++  0x29, 0x09, 0x40, 0xF9,
++  0xA9, 0x02, 0x00, 0xB4,
++  0x09, 0x78, 0x08, 0xD5,
++  0xDF, 0x3F, 0x03, 0xD5,
++  0x00, 0x74, 0x38, 0xD5,
++  0x20, 0xFF, 0x07, 0x36,
++  0x10, 0x00, 0x00, 0x14,
++  0xE9, 0x03, 0x00, 0xAA,
++  0xE0, 0xFF, 0xFF, 0x17,
++  0x0A, 0x78, 0x08, 0xD5,
++  0xDF, 0x3F, 0x03, 0xD5,
++  0x00, 0x74, 0x38, 0xD5,
++  0x1F, 0x00, 0x40, 0xF2,
++  0xEB, 0x13, 0x8B, 0x1A,
++  0x00, 0x00, 0x80, 0x52,
++  0x6B, 0x00, 0x00, 0x34,
++  0x40, 0x25, 0x40, 0x78,
++  0x6B, 0x09, 0x00, 0x51,
++  0xC0, 0x15, 0x00, 0x38,
++  0x8C, 0x05, 0x00, 0x71,
++  0x41, 0xFF, 0xFF, 0x54,
++  0xC0, 0x03, 0x5F, 0xD6,
++  0xF4, 0x03, 0x0F, 0xAA,
++  0x00, 0xD0, 0x80, 0xD2,
++  0xA0, 0x15, 0xA0, 0xF2,
++  0x89, 0x02, 0x00, 0x8B,
++  0x00, 0x40, 0x83, 0xD2,
++  0x0E, 0x02, 0x00, 0x8B,
++  0x8D, 0x01, 0x80, 0x52,
++  0x2A, 0x01, 0x40, 0xF9,
++  0x5F, 0x01, 0x09, 0xEB,
++  0x40, 0x03, 0x00, 0x54,
++  0x0A, 0x78, 0x08, 0xD5,
++  0xDF, 0x3F, 0x03, 0xD5,
++  0x00, 0x74, 0x38, 0xD5,
++  0xC0, 0x02, 0x00, 0x37,
++  0x4B, 0x41, 0x00, 0x91,
++  0x8C, 0x00, 0x80, 0x52,
++  0x60, 0x05, 0xC1, 0xA8,
++  0xC0, 0x05, 0x81, 0xA8,
++  0x8C, 0x05, 0x00, 0x71,
++  0xA1, 0xFF, 0xFF, 0x54,
++  0x4B, 0x0D, 0x40, 0xF9,
++  0x0C, 0x08, 0x80, 0x52,
++  0x0B, 0x78, 0x08, 0xD5,
++  0xDF, 0x3F, 0x03, 0xD5,
++  0x00, 0x74, 0x38, 0xD5,
++  0xC0, 0x00, 0x00, 0x37,
++  0x60, 0x15, 0x40, 0x38,
++  0x80, 0x00, 0x00, 0x34,
++  0xC0, 0x15, 0x00, 0x38,
++  0x8C, 0x05, 0x00, 0x71,
++  0x81, 0xFF, 0xFF, 0x54,
++  0xCE, 0x41, 0x2C, 0x8B,
++  0x4A, 0x01, 0x40, 0xF9,
++  0xAD, 0x05, 0x00, 0x71,
++  0xC1, 0xFC, 0xFF, 0x54,
++  0x54, 0x00, 0x00, 0x94,
++  0x00, 0x00, 0x80, 0xD2,
++  0x20, 0x37, 0xB6, 0xF2,
++  0x00, 0x4C, 0x41, 0xA9,
++  0x1F, 0xEC, 0x01, 0xF1,
++  0x41, 0x0C, 0x00, 0x54,
++  0x13, 0x78, 0x08, 0xD5,
++  0xDF, 0x3F, 0x03, 0xD5,
++  0x00, 0x74, 0x38, 0xD5,
++  0xC0, 0x0B, 0x00, 0x37,
++  0x00, 0x00, 0x83, 0xD2,
++  0x0E, 0x02, 0x00, 0x8B,
++  0x6B, 0x02, 0x40, 0x79,
++  0x6A, 0x06, 0x40, 0xF9,
++  0x0C, 0x08, 0x80, 0x52,
++  0xC1, 0xFF, 0xFF, 0x97,
++  0xF5, 0x03, 0x0E, 0xAA,
++  0x43, 0x00, 0x00, 0x94,
++  0x99, 0xCA, 0x49, 0xD1,
++  0xFF, 0x03, 0x08, 0xD1,
++  0x17, 0x00, 0x80, 0x52,
++  0x60, 0x06, 0x40, 0xA9,
++  0x57, 0x00, 0x00, 0x34,
++  0x00, 0x68, 0x00, 0xD1,
++  0xE0, 0x07, 0x01, 0xA9,
++  0x76, 0x00, 0x80, 0x52,
++  0x00, 0x06, 0x80, 0xD2,
++  0xE0, 0x7F, 0x03, 0xA9,
++  0xE0, 0x43, 0x00, 0x91,
++  0x01, 0x48, 0x80, 0xD2,
++  0xE0, 0x07, 0x04, 0xA9,
++  0xFF, 0x7F, 0x05, 0xA9,
++  0xFF, 0x03, 0x00, 0xF9,
++  0xE0, 0x03, 0x00, 0x91,
++  0x21, 0x00, 0x80, 0x52,
++  0xE2, 0xC3, 0x00, 0x91,
++  0x08, 0x02, 0x82, 0xD2,
++  0x08, 0x04, 0xA0, 0xF2,
++  0x28, 0x03, 0x08, 0x8B,
++  0x00, 0x01, 0x3F, 0xD6,
++  0xF8, 0x03, 0x00, 0x2A,
++  0xFF, 0x13, 0x00, 0xF9,
++  0x98, 0x01, 0xF8, 0x37,
++  0x00, 0x34, 0xA0, 0xD2,
++  0xE1, 0x83, 0x01, 0x91,
++  0xE0, 0x07, 0x02, 0xA9,
++  0xE0, 0x03, 0x40, 0xF9,
++  0xE1, 0x83, 0x00, 0x91,
++  0x02, 0x00, 0x80, 0xD2,
++  0x08, 0x48, 0x82, 0xD2,
++  0x08, 0x04, 0xA0, 0xF2,
++  0x28, 0x03, 0x08, 0x8B,
++  0x00, 0x01, 0x3F, 0xD6,
++  0xF8, 0x03, 0x00, 0x2A,
++  0xDF, 0x4F, 0x03, 0xD5,
++  0x10, 0x00, 0x9C, 0xD2,
++  0x10, 0x37, 0xB6, 0xF2,
++  0x9F, 0x3F, 0x03, 0xD5,
++  0x10, 0x20, 0x18, 0xD5,
++  0x51, 0x20, 0x38, 0xD5,
++  0x31, 0xFA, 0x78, 0x92,
++  0x51, 0x20, 0x18, 0xD5,
++  0xDF, 0x3F, 0x03, 0xD5,
++  0x1F, 0x87, 0x08, 0xD5,
++  0x9F, 0x3F, 0x03, 0xD5,
++  0xDF, 0x3F, 0x03, 0xD5,
++  0xEB, 0x43, 0x40, 0x79,
++  0xEA, 0x83, 0x01, 0x91,
++  0x8C, 0x07, 0x80, 0x52,
++  0xEE, 0x03, 0x15, 0xAA,
++  0x8A, 0xFF, 0xFF, 0x97,
++  0xD8, 0x45, 0x00, 0xB8,
++  0xF5, 0x03, 0x0E, 0xAA,
++  0xE0, 0x07, 0x42, 0xA9,
++  0xE0, 0x07, 0x01, 0xA9,
++  0xD6, 0x06, 0x00, 0x51,
++  0x58, 0x00, 0xF8, 0x37,
++  0xB6, 0xF9, 0xFF, 0x35,
++  0xB5, 0x1A, 0x16, 0x8B,
++  0xF7, 0x06, 0x00, 0x11,
++  0xFF, 0x0A, 0x00, 0x71,
++  0x81, 0xF8, 0xFF, 0x54,
++  0x02, 0x00, 0x00, 0x94,
++  0x14, 0x00, 0x00, 0x14,
++  0x10, 0x00, 0x80, 0xD2,
++  0x50, 0x37, 0xB6, 0xF2,
++  0x04, 0x0A, 0x40, 0x91,
++  0x05, 0x12, 0x40, 0x91,
++  0xE2, 0x03, 0x10, 0xAA,
++  0x03, 0x40, 0x80, 0xD2,
++  0x40, 0x04, 0xC1, 0xA8,
++  0x80, 0x04, 0x81, 0xA8,
++  0xA0, 0x04, 0x81, 0xA8,
++  0x63, 0x04, 0x00, 0xF1,
++  0x81, 0xFF, 0xFF, 0x54,
++  0x03, 0x30, 0x80, 0xD2,
++  0xE2, 0x03, 0x10, 0xAA,
++  0x22, 0x7E, 0x0B, 0xD5,
++  0x42, 0x00, 0x01, 0x91,
++  0x63, 0x04, 0x00, 0xF1,
++  0xA1, 0xFF, 0xFF, 0x54,
++  0x9F, 0x3F, 0x03, 0xD5,
++  0xC0, 0x03, 0x5F, 0xD6,
++  0x20, 0x01, 0x80, 0x52,
++  0x00, 0x80, 0xB0, 0x72,
++  0x03, 0x00, 0x00, 0xD4,
++  0x00, 0x00, 0x00, 0x14,
+ #if HAS_ACTLR_EL1_UNIMPLEMENTED_ERRATA == 1
+   0xEB, 0x03, 0x00, 0xAA,
+   0x68, 0x0D, 0x41, 0xF8,
+@@ -347,6 +679,36 @@ TransferToKernelShellCode[] = {
+   0xF8, 0xFF, 0xFF, 0x17,
+   0x00, 0x00, 0x00, 0x14,
+ #endif
++
++  // M23 cache maintenance
++  0x08, 0x08, 0x40, 0xF9,
++  0x02, 0x19, 0x40, 0xF9,
++  0x05, 0x41, 0x40, 0xB9,
++  0x06, 0x00, 0x9A, 0x52,
++  0x66, 0x20, 0xA0, 0x72,
++  0xBF, 0x00, 0x06, 0x6B,
++  0x41, 0x02, 0x00, 0x54,
++  0x05, 0x00, 0x84, 0xD2,
++  0xE5, 0x04, 0xA0, 0xF2,
++  0x47, 0x68, 0x65, 0xB8,
++  0xE6, 0xFB, 0x89, 0x52,
++  0x66, 0xA0, 0xBA, 0x72,
++  0x05, 0x00, 0x98, 0xD2,
++  0x05, 0x15, 0xA0, 0xF2,
++  0x08, 0x00, 0x9A, 0xD2,
++  0x88, 0x15, 0xA0, 0xF2,
++  0xFF, 0x00, 0x06, 0x6B,
++  0x05, 0x01, 0x85, 0x9A,
++  0x45, 0x00, 0x05, 0x8B,
++  0x42, 0x00, 0x48, 0x91,
++  0x22, 0x7B, 0x0B, 0xD5,
++  0x42, 0x00, 0x01, 0x91,
++  0x5F, 0x00, 0x05, 0xEB,
++  0xA3, 0xFF, 0xFF, 0x54,
++  0x9F, 0x3B, 0x03, 0xD5,
++  0x1F, 0x71, 0x08, 0xD5,
++  0x9F, 0x3B, 0x03, 0xD5,
++  0xDF, 0x3F, 0x03, 0xD5,
+ };
+ 
+ #endif /* _SHELL_CODE_H_ */
+diff --git a/Silicon/Silicium/SiliciumPkg/Library/BootManagerLib/BootManager.c b/Silicon/Silicium/SiliciumPkg/Library/BootManagerLib/BootManager.c
+index 077ebd9..ca728ed 100644
+--- a/Silicon/Silicium/SiliciumPkg/Library/BootManagerLib/BootManager.c
++++ b/Silicon/Silicium/SiliciumPkg/Library/BootManagerLib/BootManager.c
+@@ -1,245 +1,256 @@
+-/**
+-  Copyright (C) DuoWoA authors. All rights reserved.
+-  Copyright (C) Microsoft Corporation. All rights reserved.
+-
+-  SPDX-License-Identifier: BSD-2-Clause-Patent
+-**/
+-
+-#include <Library/PcdLib.h>
+-#include <Library/DebugLib.h>
+-#include <Library/AcpiTableUpdateLib.h>
+-#include <Library/DeviceBootManagerLib.h>
+-#include <Library/PlatformBootManagerLib.h>
+-#include <Library/UefiRuntimeServicesTableLib.h>
+-#include <Library/UefiBootServicesTableLib.h>
+-#include <Library/SecureBootHandlerLib.h>
+-#include <Library/MemoryAllocationLib.h>
+-#include <Library/MsBootOptionsLib.h>
+-#include <Library/BootGraphicsLib.h>
+-#include <Library/BootGraphics.h>
+-#include <Library/PrintLib.h>
+-
+-#include <Configuration/BootDevices.h>
+-
+-#include "BootManager.h"
+-
+-//
+-// Global Variables
+-//
+-STATIC UINTN XPos = 0;
+-STATIC UINTN YPos = 0;
+-
+-//
+-// BDS Combo Message
+-//
+-STATIC CONST CHAR8 *ComboMessage = "[Volume Up] Boot Manager";
+-
+-VOID
+-EFIAPI
+-PlatformBootManagerBeforeConsole ()
+-{
+-  // Signal End Of DXE
+-  EfiEventGroupSignal (&gEfiEndOfDxeEventGroupGuid);
+-
+-  // Dispatch Deferred Images
+-  EfiBootManagerDispatchDeferredImages ();
+-
+-  // Register Boot Options
+-  MsBootOptionsLibRegisterDefaultBootOptions ();
+-
+-  // Register Console Variables
+-  EfiBootManagerUpdateConsoleVariable (ConIn,  (EFI_DEVICE_PATH_PROTOCOL *)&KeypadDevicePath,  NULL);
+-  EfiBootManagerUpdateConsoleVariable (ConIn,  (EFI_DEVICE_PATH_PROTOCOL *)&UsbKeyboardDevicePath, NULL);
+-  EfiBootManagerUpdateConsoleVariable (ConOut, (EFI_DEVICE_PATH_PROTOCOL *)&DisplayDevicePath, NULL);
+-  EfiBootManagerUpdateConsoleVariable (ErrOut, (EFI_DEVICE_PATH_PROTOCOL *)&DisplayDevicePath, NULL);
+-
+-  // Execute Secondary Before Console
+-  DeviceBootManagerBeforeConsole (NULL, NULL);
+-
+-  // Initialise USB controller
+-  EfiEventGroupSignal (&gUsbControllerInitGuid);
+-}
+-
+-VOID
+-PostGopSetup (OUT EFI_GRAPHICS_OUTPUT_PROTOCOL **GopProtocol)
+-{
+-  EFI_STATUS                    Status;
+-  EFI_GRAPHICS_OUTPUT_PROTOCOL *LocalGopProtocol;
+-
+-  // Verify Parameters
+-  if (GopProtocol == NULL) {
+-    return;
+-  }
+-
+-  // Locate GOP Protocol
+-  Status = gBS->HandleProtocol (gST->ConsoleOutHandle, &gEfiGraphicsOutputProtocolGuid, (VOID *)&LocalGopProtocol);
+-  if (EFI_ERROR (Status) && Status != EFI_UNSUPPORTED) {
+-    DEBUG ((EFI_D_ERROR, "%a: Failed to Locate GOP Protocol from Handle! Status = %r\n", __FUNCTION__, Status));
+-    return;
+-  }
+-
+-  // Check Status
+-  if (Status == EFI_UNSUPPORTED) {
+-    // Locate GOP Protocol
+-    Status = gBS->LocateProtocol (&gEfiGraphicsOutputProtocolGuid, NULL, (VOID *)&LocalGopProtocol);
+-    if (EFI_ERROR (Status)) {
+-      DEBUG ((EFI_D_ERROR, "%a: Failed to Locate GOP Protocol! Status = %r\n", __FUNCTION__, Status));
+-      return;
+-    }
+-
+-    // Install GOP Protocol
+-    Status = gBS->InstallProtocolInterface (&gST->ConsoleOutHandle, &gEfiGraphicsOutputProtocolGuid, EFI_NATIVE_INTERFACE, LocalGopProtocol);
+-    if (EFI_ERROR (Status)) {
+-      DEBUG ((EFI_D_ERROR, "%a: Failed to Install GOP Protocol onto \"ConsoleOutHandle\"! Status = %r\n", __FUNCTION__, Status));
+-    }
+-  }
+-
+-  // Pass GOP Protocol
+-  *GopProtocol = LocalGopProtocol;
+-}
+-
+-VOID
+-EFIAPI
+-PlatformBootManagerAfterConsole ()
+-{
+-  EFI_STATUS                    Status      = EFI_SUCCESS;
+-  EFI_GRAPHICS_OUTPUT_PROTOCOL *GopProtocol = NULL;
+-
+-  // Post Setup GOP
+-  PostGopSetup (&GopProtocol);
+-
+-  // Display Boot Logo
+-  Status = DisplayBootGraphic (BG_SYSTEM_LOGO);
+-  if (EFI_ERROR (Status)) {
+-    DEBUG ((EFI_D_ERROR, "%a: Failed to Display Boot Logo! Status = %r\n", __FUNCTION__, Status));
+-  }
+-
+-  // Register Key Callback
+-  Status = RegisterKeyCallback ((EFI_DEVICE_PATH_PROTOCOL *)&KeypadDevicePath);
+-  if (!EFI_ERROR (Status) && GopProtocol != NULL) {
+-    // Set Screen Resolution
+-    UINT32 ScreenWidth  = GopProtocol->Mode->Info->HorizontalResolution;
+-    UINT32 ScreenHeight = GopProtocol->Mode->Info->VerticalResolution;
+-
+-    // Set Combo Message Position
+-    XPos = (ScreenWidth - AsciiStrLen (ComboMessage) * EFI_GLYPH_WIDTH) / 2;
+-    YPos = ScreenHeight * 48 / 50;
+-  }
+-
+-  // Execute Secondary After Console
+-  DeviceBootManagerAfterConsole ();
+-}
+-
+-VOID
+-EFIAPI
+-PlatformBootManagerOnDemandConInConnect ()
+-{
+-  // Execute Secondary On Demand
+-  DeviceBootManagerOnDemandConInConnect ();
+-}
+-
+-VOID
+-EFIAPI
+-PlatformBootManagerProcessBootCompletion (OUT EFI_BOOT_MANAGER_LOAD_OPTION *BootOption)
+-{
+-  return;
+-}
+-
+-VOID
+-EFIAPI
+-PlatformBootManagerPriorityBoot (IN OUT UINT16 **BootNext)
+-{
+-  EFI_STATUS                   Status;
+-  EFI_BOOT_MANAGER_LOAD_OPTION LoadOption;
+-  BOOLEAN                      BootManagerFlag;
+-
+-  // Unregister Key Callback
+-  UnregisterKeyCallback ();
+-
+-  // Get Boot Manager Flag
+-  BootManagerFlag = EnterBootManager ();
+-  if (BootManagerFlag == FALSE) {
+-    return;
+-  }
+-
+-  // Get Boot Manager Load Option
+-  Status = MsBootOptionsLibGetBootManagerMenu (&LoadOption, NULL);
+-  if (EFI_ERROR (Status)) {
+-    DEBUG ((EFI_D_ERROR, "%a: Failed to get Boot Manager Load Option! Status = %r", __FUNCTION__, Status));
+-    return;
+-  }
+-
+-  // Execute Boot Manager Load Option
+-  EfiBootManagerBoot           (&LoadOption);
+-  EfiBootManagerFreeLoadOption (&LoadOption);
+-}
+-
+-VOID
+-EFIAPI
+-PlatformBootManagerWaitCallback (IN UINT16 TimeoutRemain)
+-{
+-  EFI_GRAPHICS_OUTPUT_BLT_PIXEL Color;
+-
+-  // Verify Combo Message Position
+-  if (XPos == 0 && YPos == 0) {
+-    return;
+-  }
+-
+-  // Get Timeout Time
+-  UINT16 Timeout = PcdGet16 (PcdPlatformBootTimeOut);
+-
+-  // Check Remaining Timeout
+-  if (TimeoutRemain == Timeout || TimeoutRemain == 0) {
+-    // Set Draw Color
+-    UINT8 DrawColor = (TimeoutRemain == Timeout) ? 0xFF : 0x00;
+-
+-    // Set GOP Draw Color
+-    Color.Red = Color.Green = Color.Blue = DrawColor;
+-
+-    // Print Combo Message
+-    AsciiPrintXY (XPos, YPos, &Color, NULL, ComboMessage);
+-  }
+-}
+-
+-VOID
+-EFIAPI
+-PlatformBootManagerUnableToBoot ()
+-{
+-  EFI_STATUS Status;
+-
+-  // Execute Secondary Unable To Boot
+-  DeviceBootManagerUnableToBoot ();
+-
+-  // Display No Boot OS Logo
+-  Status = DisplayBootGraphic (BG_NO_BOOT_OS);
+-  if (EFI_ERROR (Status)) {
+-    DEBUG ((EFI_D_ERROR, "%a: Failed to Display No Boot OS Logo! Status = %r\n", __FUNCTION__, Status));
+-    Print (L"No Operating System Found! Please make sure that an OS is Installed.\n");
+-  }
+-
+-  // Wait 10s
+-  gBS->Stall (10000000);
+-
+-  // Shutdown
+-  gRT->ResetSystem (EfiResetShutdown, EFI_SUCCESS, 0, NULL);
+-
+-  // Do Cpu Dead Loop
+-  CpuDeadLoop ();
+-}
+-
+-VOID
+-EFIAPI
+-PlatformBootManagerBdsEntry ()
+-{
+-  EFI_STATUS Status;
+-
+-  // Setup Secure Boot
+-  Status = SetupSecureBoot ();
+-  ASSERT_EFI_ERROR (Status);
+-
+-  // Update ACPI Tables
+-  UpdateAcpiTables ();
+-
+-  // Execute Secondary BDS Entry
+-  DeviceBootManagerBdsEntry ();
+-}
++/**
++  Copyright (C) DuoWoA authors. All rights reserved.
++  Copyright (C) Microsoft Corporation. All rights reserved.
++
++  SPDX-License-Identifier: BSD-2-Clause-Patent
++**/
++
++#include <Library/PcdLib.h>
++#include <Library/DebugLib.h>
++#include <Library/AcpiTableUpdateLib.h>
++#include <Library/DeviceBootManagerLib.h>
++#include <Library/PlatformBootManagerLib.h>
++#include <Library/UefiRuntimeServicesTableLib.h>
++#include <Library/UefiBootServicesTableLib.h>
++#include <Library/SecureBootHandlerLib.h>
++#include <Library/MemoryAllocationLib.h>
++#include <Library/MsBootOptionsLib.h>
++#include <Library/BootGraphicsLib.h>
++#include <Library/BootGraphics.h>
++#include <Library/PrintLib.h>
++
++#include <Configuration/BootDevices.h>
++
++#include "BootManager.h"
++
++VOID
++M23UsbHostSetup (VOID);
++
++//
++// Global Variables
++//
++STATIC UINTN XPos = 0;
++STATIC UINTN YPos = 0;
++
++//
++// BDS Combo Message
++//
++STATIC CONST CHAR8 *ComboMessage = "[Volume Up] Boot Manager";
++
++VOID
++EFIAPI
++PlatformBootManagerBeforeConsole ()
++{
++  // Signal End Of DXE
++  EfiEventGroupSignal (&gEfiEndOfDxeEventGroupGuid);
++
++  // Dispatch Deferred Images
++  EfiBootManagerDispatchDeferredImages ();
++
++  // Register Boot Options
++  MsBootOptionsLibRegisterDefaultBootOptions ();
++
++  // Register Console Variables
++  EfiBootManagerUpdateConsoleVariable (ConIn,  (EFI_DEVICE_PATH_PROTOCOL *)&KeypadDevicePath,  NULL);
++  EfiBootManagerUpdateConsoleVariable (ConIn,  (EFI_DEVICE_PATH_PROTOCOL *)&UsbKeyboardDevicePath, NULL);
++  EfiBootManagerUpdateConsoleVariable (ConOut, (EFI_DEVICE_PATH_PROTOCOL *)&DisplayDevicePath, NULL);
++  EfiBootManagerUpdateConsoleVariable (ErrOut, (EFI_DEVICE_PATH_PROTOCOL *)&DisplayDevicePath, NULL);
++
++  // Execute Secondary Before Console
++  DeviceBootManagerBeforeConsole (NULL, NULL);
++
++  // Initialise USB controller
++  EfiEventGroupSignal (&gUsbControllerInitGuid);
++
++  // Power a USB Accessory and use Host Mode
++  M23UsbHostSetup ();
++}
++
++VOID
++PostGopSetup (OUT EFI_GRAPHICS_OUTPUT_PROTOCOL **GopProtocol)
++{
++  EFI_STATUS                    Status;
++  EFI_GRAPHICS_OUTPUT_PROTOCOL *LocalGopProtocol;
++
++  // Verify Parameters
++  if (GopProtocol == NULL) {
++    return;
++  }
++
++  // Locate GOP Protocol
++  Status = gBS->HandleProtocol (gST->ConsoleOutHandle, &gEfiGraphicsOutputProtocolGuid, (VOID *)&LocalGopProtocol);
++  if (EFI_ERROR (Status) && Status != EFI_UNSUPPORTED) {
++    DEBUG ((EFI_D_ERROR, "%a: Failed to Locate GOP Protocol from Handle! Status = %r\n", __FUNCTION__, Status));
++    return;
++  }
++
++  // Check Status
++  if (Status == EFI_UNSUPPORTED) {
++    // Locate GOP Protocol
++    Status = gBS->LocateProtocol (&gEfiGraphicsOutputProtocolGuid, NULL, (VOID *)&LocalGopProtocol);
++    if (EFI_ERROR (Status)) {
++      DEBUG ((EFI_D_ERROR, "%a: Failed to Locate GOP Protocol! Status = %r\n", __FUNCTION__, Status));
++      return;
++    }
++
++    // Install GOP Protocol
++    Status = gBS->InstallProtocolInterface (&gST->ConsoleOutHandle, &gEfiGraphicsOutputProtocolGuid, EFI_NATIVE_INTERFACE, LocalGopProtocol);
++    if (EFI_ERROR (Status)) {
++      DEBUG ((EFI_D_ERROR, "%a: Failed to Install GOP Protocol onto \"ConsoleOutHandle\"! Status = %r\n", __FUNCTION__, Status));
++    }
++  }
++
++  // Pass GOP Protocol
++  *GopProtocol = LocalGopProtocol;
++}
++
++VOID
++EFIAPI
++PlatformBootManagerAfterConsole ()
++{
++  EFI_STATUS                    Status      = EFI_SUCCESS;
++  EFI_GRAPHICS_OUTPUT_PROTOCOL *GopProtocol = NULL;
++
++  // Post Setup GOP
++  PostGopSetup (&GopProtocol);
++
++  // Display Boot Logo
++  Status = DisplayBootGraphic (BG_SYSTEM_LOGO);
++  if (EFI_ERROR (Status)) {
++    DEBUG ((EFI_D_ERROR, "%a: Failed to Display Boot Logo! Status = %r\n", __FUNCTION__, Status));
++  }
++
++  // Register Key Callback
++  Status = RegisterKeyCallback ((EFI_DEVICE_PATH_PROTOCOL *)&KeypadDevicePath);
++  if (!EFI_ERROR (Status) && GopProtocol != NULL) {
++    // Set Screen Resolution
++    UINT32 ScreenWidth  = GopProtocol->Mode->Info->HorizontalResolution;
++    UINT32 ScreenHeight = GopProtocol->Mode->Info->VerticalResolution;
++
++    // Set Combo Message Position
++    XPos = (ScreenWidth - AsciiStrLen (ComboMessage) * EFI_GLYPH_WIDTH) / 2;
++    YPos = ScreenHeight * 48 / 50;
++  }
++
++  // Execute Secondary After Console
++  DeviceBootManagerAfterConsole ();
++}
++
++VOID
++EFIAPI
++PlatformBootManagerOnDemandConInConnect ()
++{
++  // Execute Secondary On Demand
++  DeviceBootManagerOnDemandConInConnect ();
++}
++
++VOID
++EFIAPI
++PlatformBootManagerProcessBootCompletion (OUT EFI_BOOT_MANAGER_LOAD_OPTION *BootOption)
++{
++  return;
++}
++
++VOID
++EFIAPI
++PlatformBootManagerPriorityBoot (IN OUT UINT16 **BootNext)
++{
++  EFI_STATUS                   Status;
++  EFI_BOOT_MANAGER_LOAD_OPTION LoadOption;
++  BOOLEAN                      BootManagerFlag;
++
++  // Unregister Key Callback
++  UnregisterKeyCallback ();
++
++  // Get Boot Manager Flag
++  BootManagerFlag = EnterBootManager ();
++  if (BootManagerFlag == FALSE) {
++    return;
++  }
++
++  // Get Boot Manager Load Option
++  Status = MsBootOptionsLibGetBootManagerMenu (&LoadOption, NULL);
++  if (EFI_ERROR (Status)) {
++    DEBUG ((EFI_D_ERROR, "%a: Failed to get Boot Manager Load Option! Status = %r", __FUNCTION__, Status));
++    return;
++  }
++
++  // Execute Boot Manager Load Option
++  EfiBootManagerBoot           (&LoadOption);
++  EfiBootManagerFreeLoadOption (&LoadOption);
++}
++
++VOID
++EFIAPI
++PlatformBootManagerWaitCallback (IN UINT16 TimeoutRemain)
++{
++  EFI_GRAPHICS_OUTPUT_BLT_PIXEL Color;
++
++  // Verify Combo Message Position
++  if (XPos == 0 && YPos == 0) {
++    return;
++  }
++
++  // Get Timeout Time
++  UINT16 Timeout = PcdGet16 (PcdPlatformBootTimeOut);
++
++  // Check Remaining Timeout
++  if (TimeoutRemain == Timeout || TimeoutRemain == 0) {
++    // Set Draw Color
++    UINT8 DrawColor = (TimeoutRemain == Timeout) ? 0xFF : 0x00;
++
++    // Set GOP Draw Color
++    Color.Red = Color.Green = Color.Blue = DrawColor;
++
++    // Print Combo Message
++    AsciiPrintXY (XPos, YPos, &Color, NULL, ComboMessage);
++  }
++
++  // Watch the Keys for most of this Second
++  if (TimeoutRemain != 0) {
++    PollBootManagerKeys (900);
++  }
++}
++
++VOID
++EFIAPI
++PlatformBootManagerUnableToBoot ()
++{
++  EFI_STATUS Status;
++
++  // Execute Secondary Unable To Boot
++  DeviceBootManagerUnableToBoot ();
++
++  // Display No Boot OS Logo
++  Status = DisplayBootGraphic (BG_NO_BOOT_OS);
++  if (EFI_ERROR (Status)) {
++    DEBUG ((EFI_D_ERROR, "%a: Failed to Display No Boot OS Logo! Status = %r\n", __FUNCTION__, Status));
++    Print (L"No Operating System Found! Please make sure that an OS is Installed.\n");
++  }
++
++  // Wait 10s
++  gBS->Stall (10000000);
++
++  // Shutdown
++  gRT->ResetSystem (EfiResetShutdown, EFI_SUCCESS, 0, NULL);
++
++  // Do Cpu Dead Loop
++  CpuDeadLoop ();
++}
++
++VOID
++EFIAPI
++PlatformBootManagerBdsEntry ()
++{
++  EFI_STATUS Status;
++
++  // Setup Secure Boot
++  Status = SetupSecureBoot ();
++  ASSERT_EFI_ERROR (Status);
++
++  // Update ACPI Tables
++  UpdateAcpiTables ();
++
++  // Execute Secondary BDS Entry
++  DeviceBootManagerBdsEntry ();
++}
+diff --git a/Silicon/Silicium/SiliciumPkg/Library/BootManagerLib/BootManager.h b/Silicon/Silicium/SiliciumPkg/Library/BootManagerLib/BootManager.h
+index fcb30a9..15376f0 100644
+--- a/Silicon/Silicium/SiliciumPkg/Library/BootManagerLib/BootManager.h
++++ b/Silicon/Silicium/SiliciumPkg/Library/BootManagerLib/BootManager.h
+@@ -7,6 +7,9 @@ RegisterKeyCallback (IN EFI_DEVICE_PATH_PROTOCOL *DevicePath);
+ VOID
+ UnregisterKeyCallback ();
+ 
++VOID
++PollBootManagerKeys (IN UINTN Milliseconds);
++
+ BOOLEAN
+ EnterBootManager ();
+ 
+diff --git a/Silicon/Silicium/SiliciumPkg/Library/BootManagerLib/BootManagerLib.inf b/Silicon/Silicium/SiliciumPkg/Library/BootManagerLib/BootManagerLib.inf
+index 69d5da2..2a4b349 100644
+--- a/Silicon/Silicium/SiliciumPkg/Library/BootManagerLib/BootManagerLib.inf
++++ b/Silicon/Silicium/SiliciumPkg/Library/BootManagerLib/BootManagerLib.inf
+@@ -1,51 +1,53 @@
+-##
+-#  Copyright (C) Microsoft Corporation. All rights reserved.
+-#  SPDX-License-Identifier: BSD-2-Clause-Patent
+-##
+-
+-[Defines]
+-  INF_VERSION                    = 0x00010018
+-  BASE_NAME                      = BootManagerLib
+-  FILE_GUID                      = DF8F3324-5448-46BC-872C-BE198ECF2F76
+-  VERSION_STRING                 = 1.0
+-  MODULE_TYPE                    = DXE_DRIVER
+-  UEFI_SPECIFICATION_VERSION     = 2.7
+-  LIBRARY_CLASS                  = PlatformBootManagerLib|DXE_DRIVER
+-
+-[Sources]
+-  BootManager.c
+-  KeyCallback.c
+-
+-[Packages]
+-  MdePkg/MdePkg.dec
+-  PcBdsPkg/PcBdsPkg.dec
+-  MsCorePkg/MsCorePkg.dec
+-  MsGraphicsPkg/MsGraphicsPkg.dec
+-  MdeModulePkg/MdeModulePkg.dec
+-  SiliciumPkg/SiliciumPkg.dec
+-
+-[LibraryClasses]
+-  PcdLib
+-  DebugLib
+-  AcpiTableUpdateLib
+-  DeviceBootManagerLib
+-  UefiRuntimeServicesTableLib
+-  UefiBootServicesTableLib
+-  SecureBootHandlerLib
+-  MemoryAllocationLib
+-  MsBootOptionsLib
+-  BootGraphicsLib
+-  DevicePathLib
+-  PrintLib
+-
+-[Pcd]
+-  gEfiMdePkgTokenSpaceGuid.PcdPlatformBootTimeOut
+-
+-[Guids]
+-  gEfiEndOfDxeEventGroupGuid
+-  gUsbControllerInitGuid
+-
+-[Protocols]
+-  gKeypadDeviceProtocolGuid
+-  gEfiGraphicsOutputProtocolGuid
+-  gEfiSimpleTextInputExProtocolGuid
++##
++#  Copyright (C) Microsoft Corporation. All rights reserved.
++#  SPDX-License-Identifier: BSD-2-Clause-Patent
++##
++
++[Defines]
++  INF_VERSION                    = 0x00010018
++  BASE_NAME                      = BootManagerLib
++  FILE_GUID                      = DF8F3324-5448-46BC-872C-BE198ECF2F76
++  VERSION_STRING                 = 1.0
++  MODULE_TYPE                    = DXE_DRIVER
++  UEFI_SPECIFICATION_VERSION     = 2.7
++  LIBRARY_CLASS                  = PlatformBootManagerLib|DXE_DRIVER
++
++[Sources]
++  BootManager.c
++  KeyCallback.c
++  M23Usb.c
++
++[Packages]
++  MdePkg/MdePkg.dec
++  PcBdsPkg/PcBdsPkg.dec
++  MsCorePkg/MsCorePkg.dec
++  MsGraphicsPkg/MsGraphicsPkg.dec
++  MdeModulePkg/MdeModulePkg.dec
++  SiliciumPkg/SiliciumPkg.dec
++
++[LibraryClasses]
++  PcdLib
++  DebugLib
++  AcpiTableUpdateLib
++  DeviceBootManagerLib
++  UefiRuntimeServicesTableLib
++  UefiBootServicesTableLib
++  SecureBootHandlerLib
++  MemoryAllocationLib
++  MsBootOptionsLib
++  BootGraphicsLib
++  DevicePathLib
++  PrintLib
++  CacheMaintenanceLib
++
++[Pcd]
++  gEfiMdePkgTokenSpaceGuid.PcdPlatformBootTimeOut
++
++[Guids]
++  gEfiEndOfDxeEventGroupGuid
++  gUsbControllerInitGuid
++
++[Protocols]
++  gKeypadDeviceProtocolGuid
++  gEfiGraphicsOutputProtocolGuid
++  gEfiSimpleTextInputExProtocolGuid
+diff --git a/Silicon/Silicium/SiliciumPkg/Library/BootManagerLib/KeyCallback.c b/Silicon/Silicium/SiliciumPkg/Library/BootManagerLib/KeyCallback.c
+index 800d50f..81f36f0 100644
+--- a/Silicon/Silicium/SiliciumPkg/Library/BootManagerLib/KeyCallback.c
++++ b/Silicon/Silicium/SiliciumPkg/Library/BootManagerLib/KeyCallback.c
+@@ -131,6 +131,25 @@ UnregisterKeyCallback ()
+   }
+ }
+ 
++// Read the keys for the given time. Volume Down works as well, in case Volume Up is not seen.
++VOID
++PollBootManagerKeys (IN UINTN Milliseconds)
++{
++  EFI_INPUT_KEY Key;
++
++  for (UINTN i = 0; i < Milliseconds / 20 && !mEnterBootManager; i++) {
++    while (gST->ConIn != NULL && !EFI_ERROR (gST->ConIn->ReadKeyStroke (gST->ConIn, &Key))) {
++      DEBUG ((EFI_D_ERROR, "%a: Scan Code 0x%x, Char 0x%x\n", __FUNCTION__, Key.ScanCode, Key.UnicodeChar));
++
++      if (Key.ScanCode == SCAN_UP || Key.ScanCode == SCAN_DOWN) {
++        mEnterBootManager = TRUE;
++      }
++    }
++
++    gBS->Stall (20000);
++  }
++}
++
+ BOOLEAN
+ EnterBootManager ()
+ {
+diff --git a/Silicon/Silicium/SiliciumPkg/Library/KernelErrataPatcherLib/KernelErrataPatcherLib.c b/Silicon/Silicium/SiliciumPkg/Library/KernelErrataPatcherLib/KernelErrataPatcherLib.c
+index be13821..bd1756d 100644
+--- a/Silicon/Silicium/SiliciumPkg/Library/KernelErrataPatcherLib/KernelErrataPatcherLib.c
++++ b/Silicon/Silicium/SiliciumPkg/Library/KernelErrataPatcherLib/KernelErrataPatcherLib.c
+@@ -9,12 +9,22 @@
+ **/
+ 
+ #include <Library/DebugLib.h>
++#include <Library/BaseLib.h>
++#include <Library/CacheMaintenanceLib.h>
+ #include <Library/UefiBootServicesTableLib.h>
+ #include <Library/ErrataPatchesLib.h>
+ #include <Library/PerformanceLib.h>
+ 
++#include <Library/BaseMemoryLib.h>
++
+ #include "KernelErrataPatcherLib.h"
+ 
++#define M23_REC   ((volatile UINT64 *)(UINTN)0xB1B80000)
++#define M23_BUG   0xB1B90000UL
++#define M23_DEV   0xB1BA0000UL
++#define M23_BUG_MAGIC 0x4B4347554233324DULL
++#define M23_MAGIC 0x454741545333324DULL
++
+ //
+ // gBS Function Backups
+ //
+@@ -129,6 +139,17 @@ KepExitBootServicesHook (
+     goto exit;
+   }
+ 
++  // M23: fresh record for this start (stage 1: UEFI is about to exit)
++  {
++    for (UINTN i = 0; i < 0x26000 / 8; i++) {
++      M23_REC[i] = 0;
++    }
++    M23_REC[1]  = ~M23_MAGIC;
++    M23_REC[2]  = 1;
++    M23_REC[0]  = M23_MAGIC;
++    WriteBackInvalidateDataCacheRange ((VOID *)M23_REC, 0x26000);
++  }
++
+   // Get Platform Shell Code
+   GetPlatformShellCode (&ShellCode, &ShellCodeSize);
+   if (ShellCode == NULL || ShellCodeSize == 0) {
+@@ -156,12 +177,184 @@ exit:
+   return gBS->ExitBootServices (ImageHandle, MapKey);
+ }
+ 
++//
++// M23: Windows start-up record in ramoops (see bugcheck_trap.S), shown on the next boot
++//
++STATIC
++UINTN
++Bits (IN UINT64 V)
++{
++  UINTN n = 0;
++
++  for ( ; V != 0; V &= V - 1) {
++    n++;
++  }
++
++  return n;
++}
++
++// Majority of the three copies
++STATIC
++VOID
++Vote (OUT UINT8 *E, IN volatile UINT8 *D, IN UINTN Size)
++{
++  for (UINTN i = 0; i < Size; i++) {
++    E[i] = (D[i] & D[i + 0x2000]) | (D[i] & D[i + 0x4000]) | (D[i + 0x2000] & D[i + 0x4000]);
++  }
++}
++
++STATIC
++VOID
++Printable (IN OUT CHAR8 *E, IN UINTN Size)
++{
++  for (UINTN i = 0; i < Size; i++) {
++    E[i] = (E[i] == 0) ? 0 : ((E[i] < 0x20 || E[i] > 0x7E || E[i] == '%') ? '?' : E[i]);
++  }
++}
++
++STATIC
++VOID
++ShowSavedBugcheck (VOID)
++{
++  volatile UINT64 *R = M23_REC;
++  volatile UINT64 *S = (volatile UINT64 *)M23_BUG;
++  UINT64           B[76];
++  UINT64           Base;
++
++  // RAM loses single bits during the reset: accept nearly matching magic numbers, take the majority of three copies
++  // The stage record is in the ftrace zone of ramoops: a start of TWRP in between overwrites its header, but not the bugcheck itself.
++  for (UINTN i = 0; i < 76; i++) {
++    B[i] = (S[i] & S[i + 128]) | (S[i] & S[i + 256]) | (S[i + 128] & S[i + 256]);
++  }
++
++  if (Bits (R[0] ^ M23_MAGIC) + Bits (R[1] ^ ~M23_MAGIC) > 24 && Bits (B[0] ^ M23_BUG_MAGIC) + Bits (B[1] ^ ~M23_BUG_MAGIC) > 24) {
++    DEBUG ((EFI_D_WARN, "M23: no saved Windows report\n"));
++    return;
++  }
++
++  R[0] = 0;
++  R[1] = 0;
++  if (Bits (B[0] ^ M23_BUG_MAGIC) + Bits (B[1] ^ ~M23_BUG_MAGIC) > 24) {
++    DEBUG ((EFI_D_WARN, "M23: last Windows start: stage 0x%lx, no bugcheck\n", R[2]));
++    return;
++  }
++
++  // Start on an empty screen (text position is kept in the last bytes of the display memory)
++  ZeroMem ((VOID *)(UINTN)0xA0000000, 1080 * 2408 * 4);
++  ZeroMem ((VOID *)(UINTN)(0xA0000000 + 0x02400000 - 16), 16);
++  Base = B[11] - ((B[11] & 0xFFF) == 0x850 ? 0x252850 : 0x272000);
++  DEBUG ((EFI_D_ERROR, "\n\n\n===== M23: WINDOWS BUGCHECK ====="));
++  DEBUG ((EFI_D_ERROR, "\nCODE 0x%lx\nP1 0x%lx\nP2 0x%lx\nP3 0x%lx\nP4 0x%lx", B[2], B[3], B[4], B[5], B[6]));
++  DEBUG ((EFI_D_ERROR, "\nKERNEL 0x%lx\nLR +0x%lx\nELR 0x%lx\nESR 0x%lx\nFAR 0x%lx\nSTACK:", Base, B[7] - Base, B[8], B[9], B[10]));
++  for (UINTN k = 12, n = 0; k < 76; k++) {
++    if (B[k] >= Base + 0x200000 && B[k] < Base + 0xACD000 && n++ < 6) {
++      DEBUG ((EFI_D_ERROR, " +%lx", B[k] - Base));
++    }
++  }
++
++  // Shown once: the next start goes on to Windows
++  for (UINTN i = 0; i < 3; i++) {
++    S[i * 128]     = 0;
++    S[i * 128 + 1] = 0;
++  }
++  WriteBackInvalidateDataCacheRange ((VOID *)M23_REC, 0x11000);
++
++  // A driver crash: every stack word that points into kernel space. The rest is only about a missing boot disk.
++  if (B[2] != 0x7B) {
++    DEBUG ((EFI_D_ERROR, "\nSTOS (numer adres):"));
++    for (UINTN k = 12, n = 0; k < 76; k++) {
++      if ((B[k] >> 47) == 0x1FFFF && B[k] < 0xFFFFFFFFFFFF0000ULL) {
++        DEBUG ((EFI_D_ERROR, "%a%d %lx", (n++ % 3) ? "  " : "\n", k - 12, B[k]));
++      }
++    }
++    goto Finish;
++  }
++
++  // How the boot partition was looked up, and the disks the loader told the kernel about
++  {
++    volatile UINT8 *D = (volatile UINT8 *)(UINTN)(M23_DEV + 0x1800);
++    CHAR8           T[65];
++    UINT8           E[64];
++    UINT32          Status;
++    UINT64          V[2];
++
++    T[64] = 0;
++    Vote ((UINT8 *)T, D, 64);
++    Printable (T, 64);
++    DEBUG ((EFI_D_ERROR, "\nSZUKA: %a", T));
++    for (UINTN k = 0; k < 6; k++) {
++      Vote ((UINT8 *)T, D + 64 + k * 64, 64);
++      CopyMem (&Status, T + 60, 4);
++      T[60] = 0;
++      Printable (T, 60);
++      if (T[0] != 0 || Status != 0) {
++        DEBUG ((EFI_D_ERROR, "\n %a%d: %x %a", k < 3 ? "PARTYCJA" : "DYSK", k % 3, Status, T));
++      }
++    }
++
++    DEBUG ((EFI_D_ERROR, "\nDYSKI OD LOADERA (nazwa, GUID, suma, typ, dopasowany, powtorka)"));
++    for (UINTN k = 0; k < 12; k++) {
++      Vote (E, D + 0x200 + k * 128, 64);
++      Vote ((UINT8 *)T, D + 0x240 + k * 128, 64);
++      Printable (T, 64);
++      CopyMem (&Status, E + 0x10, 4);
++      CopyMem (V, E + 0x28, 16);
++      if (T[0] != 0) {
++        DEBUG ((EFI_D_ERROR, "\n %a %g %x %d%d%d %lx %d", T, (EFI_GUID *)(E + 0x18), Status, E[0x14], E[0x15], E[0x16], V[1], E[0x38]));
++      }
++    }
++  }
++
++  // Device list: every device except the software ones under ROOT, unless those have a problem
++  DEBUG ((EFI_D_ERROR, "\nURZADZENIA (nazwa, sterownik, stan, wynik, flagi, uzytk, problem, status)"));
++  UINTN Seen = 0, Hidden = 0;
++  for (UINTN k = 0; k < 96; k++) {
++    volatile UINT8 *D = (volatile UINT8 *)(UINTN)(M23_DEV + k * 64);
++    UINT8           E[64];
++    UINT32          W[7];
++
++    Vote (E, D, 64);
++
++    CopyMem (W, E + 36, sizeof (W));
++    if (W[0] == 0) {
++      continue;
++    }
++
++    Seen++;
++    for (UINTN i = 0; i < 36; i++) {
++      E[i] = (E[i] == 0) ? 0 : ((E[i] < 0x20 || E[i] > 0x7E || E[i] == '%') ? '?' : E[i]);
++    }
++
++    CHAR8 Name[27], Service[11];
++    CopyMem (Name, E, 26);
++    Name[26] = 0;
++    CopyMem (Service, E + 26, 10);
++    Service[10] = 0;
++    if (Name[0] == 'R' && Name[1] == 'O' && W[4] == 0) {
++      Hidden++;
++      continue;
++    }
++
++    DEBUG ((EFI_D_ERROR, "\n%-26a %-10a %x %x %x %x %x %x", Name, Service, W[0], W[1], W[2], W[3], W[4], W[5]));
++  }
++
++  DEBUG ((EFI_D_ERROR, "\nRAZEM %d, UKRYTE %d", Seen, Hidden));
++Finish:
++  DEBUG ((EFI_D_ERROR, "\n===== ZROB ZDJECIE TEGO EKRANU =====\n"));
++  gBS->SetWatchdogTimer (0, 0, 0, NULL);
++  while (TRUE) {
++    gBS->Stall (1000000);
++  }
++}
++
+ VOID
+ EFIAPI
+ ReadyToBootHandler (
+   IN EFI_EVENT  Event,
+   IN VOID      *Context)
+ {
++  ShowSavedBugcheck ();
++
+   // Save Original gBS Functions
+   mOrigExitBootServices = gBS->ExitBootServices;
+   mOrigAllocatePages    = gBS->AllocatePages;
+diff --git a/Silicon/Silicium/SiliciumPkg/Library/KernelErrataPatcherLib/MemoryAttribute.c b/Silicon/Silicium/SiliciumPkg/Library/KernelErrataPatcherLib/MemoryAttribute.c
+index 1d7404c..3e246c4 100644
+--- a/Silicon/Silicium/SiliciumPkg/Library/KernelErrataPatcherLib/MemoryAttribute.c
++++ b/Silicon/Silicium/SiliciumPkg/Library/KernelErrataPatcherLib/MemoryAttribute.c
+@@ -38,7 +38,7 @@ SetWinloadProtection (IN BOOLEAN Enable)
+   }
+ 
+   // Set Memory Length
+-  UINTN WinloadLength = ALIGN_VALUE ((mWinloadEnd - mWinloadBase), EFI_PAGE_SIZE);
++  UINTN WinloadLength = ALIGN_VALUE ((mWinloadEnd - mWinloadBase), EFI_PAGE_SIZE) + EFI_PAGE_SIZE; // M23: + .trans
+ 
+   // Set / Clear Read-Only Memory Attribute
+   return Enable ? mMemoryAttributeProtocol->SetMemoryAttributes   (mMemoryAttributeProtocol, mWinloadBase, WinloadLength, EFI_MEMORY_RO)
+diff --git a/Silicon/Silicium/SiliciumPkg/Library/KernelErrataPatcherLib/Winload.c b/Silicon/Silicium/SiliciumPkg/Library/KernelErrataPatcherLib/Winload.c
+index 9ba5d34..a69431f 100644
+--- a/Silicon/Silicium/SiliciumPkg/Library/KernelErrataPatcherLib/Winload.c
++++ b/Silicon/Silicium/SiliciumPkg/Library/KernelErrataPatcherLib/Winload.c
+@@ -48,6 +48,41 @@ GetTextMemory (
+   return EFI_NOT_FOUND;
+ }
+ 
++//
++// M23: free, zero-filled and executable end of the last page of a winload section
++//
++STATIC EFI_PHYSICAL_ADDRESS mPadAddr = 0;
++
++STATIC
++VOID
++FindPad (
++  IN EFI_PHYSICAL_ADDRESS   Base,
++  IN EFI_IMAGE_NT_HEADERS64 *NtHeader,
++  IN UINTN                  Size)
++{
++  EFI_IMAGE_SECTION_HEADER *S = (EFI_IMAGE_SECTION_HEADER *)((UINTN)&NtHeader->OptionalHeader + NtHeader->FileHeader.SizeOfOptionalHeader);
++
++  mPadAddr = 0;
++  for (UINT16 i = 0; i < NtHeader->FileHeader.NumberOfSections && mPadAddr == 0; i++) {
++    UINT32               Used  = MAX (S[i].Misc.VirtualSize, S[i].SizeOfRawData);
++    EFI_PHYSICAL_ADDRESS Start = ALIGN_VALUE (Base + S[i].VirtualAddress + Used, 16);
++    EFI_PHYSICAL_ADDRESS End   = ALIGN_VALUE (Base + S[i].VirtualAddress + Used, EFI_PAGE_SIZE);
++
++    // Only .text and .trans (winload's own MMU switching code, so identity mapped)
++    if (AsciiStrnCmp ((CHAR8 *)S[i].Name, ".t", 2) != 0 || (S[i].Characteristics & EFI_IMAGE_SCN_MEM_EXECUTE) == 0 || Start + Size > End) {
++      continue;
++    }
++
++    mPadAddr = Start;
++    for (EFI_PHYSICAL_ADDRESS P = Start; P < Start + Size; P += 4) {
++      if (*(UINT32 *)P != 0) {
++        mPadAddr = 0;
++        break;
++      }
++    }
++  }
++}
++
+ STATIC
+ BOOLEAN
+ IsValidString (
+@@ -200,8 +235,26 @@ PatchWinloadTransferToKernel (
+       DEBUG ((EFI_D_WARN, "[WINLOAD] Detected Codebase Semester = %a\n", CodebaseSemester[i].Name));
+ 
+       // Inject Shell Code
++      // M23: text padding is executable, the PE header page may not be
++      EFI_PHYSICAL_ADDRESS Image = mWinloadBase - EFI_PAGE_SIZE;     // .text is the first section, at 0x1000
++      FindPad (Image, (EFI_IMAGE_NT_HEADERS64 *)(Image + ((EFI_IMAGE_DOS_HEADER *)Image)->e_lfanew), ShellCodeSize + ARM64_INSTRUCTION_LENGTH);
++      EFI_PHYSICAL_ADDRESS PadAddr = mPadAddr;
++      BOOLEAN              UsePad  = PadAddr != 0;
++
++      if (UsePad) {
++        NewTransferToKernelAddr = PadAddr;
++      }
++
+       CopyMem ((VOID *)NewTransferToKernelAddr, (CONST VOID *)ShellCode, ShellCodeSize);
+ 
++      if (UsePad) {
++        // The shell code exits by falling off its end: continue with "b TransferToKernel"
++        EFI_PHYSICAL_ADDRESS Tail = NewTransferToKernelAddr + ShellCodeSize;
++        ARM64_INSTRUCTION (Tail) = 0x14000000 | (UINT32)(((TransferToKernelAddr - Tail) >> 2) & 0x3FFFFFF);
++        WriteBackInvalidateDataCacheRange ((VOID *)Tail, ARM64_INSTRUCTION_LENGTH);
++        InvalidateInstructionCacheRange   ((VOID *)Tail, ARM64_INSTRUCTION_LENGTH);
++      }
++
+       // Patch Jump Instruction
+       ARM64_INSTRUCTION (Current) = ARM64_BRANCH_LOCATION_INSTRUCTION (Current, NewTransferToKernelAddr);
+ 

@@ -1,0 +1,419 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * Samsung Galaxy M23 5G (SM-M236B) - minimal first-boot tree: framebuffer, USB console, microSD, ramoops.
+ * Internal storage (UFS): needs port/patch_sd_ro.py in the kernel, which rejects writes by default.
+ * Needs a kernel tree whose sm7225.dtsi/sm6350.dtsi match mainline. First booted on hardware 2026-12-29.
+ * microSD supplies L9E/L6E are the ones named in Samsung's m23xq_eur_open_w00_r04.dts.
+ */
+/dts-v1/;
+
+#include <dt-bindings/dma/qcom-gpi.h>
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/regulator/qcom,rpmh-regulator.h>
+#include "sm7225.dtsi"
+#include "pm6350.dtsi"
+
+/* sm6350.dtsi puts these where the M23 has ordinary RAM; Samsung's own layout is below. */
+/delete-node/ &ramoops;
+
+/ {
+	model = "Samsung Galaxy M23 5G";
+	compatible = "samsung,m23xq", "qcom,sm7225";
+	chassis-type = "handset";
+
+	chosen {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		framebuffer0: framebuffer@a0000000 {
+			compatible = "simple-framebuffer";
+			reg = <0x0 0xa0000000 0x0 (2408 * 1080 * 4)>;
+			width = <1080>;
+			height = <2408>;
+			stride = <(1080 * 4)>;
+			format = "a8r8g8b8";
+			/* Keep CX high enough for the display pipeline the bootloader left running */
+			power-domains = <&rpmhpd SM6350_CX>;
+			required-opps = <&rpmhpd_opp_nom>;
+		};
+	};
+
+	gpio-keys {
+		compatible = "gpio-keys";
+		pinctrl-names = "default";
+		pinctrl-0 = <&vol_up_pin>;
+
+		key-volume-up {
+			label = "volume_up";
+			linux,code = <KEY_VOLUMEUP>;
+			gpios = <&pm6350_gpios 2 GPIO_ACTIVE_LOW>;
+			debounce-interval = <15>;
+		};
+	};
+
+	reserved-memory {
+		/* LLCC registers: our UEFI lists them as RAM, Linux must never allocate from them */
+		llcc-regs@9200000 {
+			reg = <0x0 0x09200000 0x0 0x50000>;
+			no-map;
+		};
+
+		hdm@9fb00000 {
+			reg = <0x0 0x9fb00000 0x0 0x1000>;
+			no-map;
+		};
+
+		/* Samsung hypervisor (fastuh), TIMA and KASLR page */
+		uh@b0200000 {
+			reg = <0x0 0xb0200000 0x0 0xe00000>;
+			no-map;
+		};
+
+		uh-heap@b2000000 {
+			reg = <0x0 0xb2000000 0x0 0xe00000>;
+			no-map;
+		};
+
+		sec-rdx@100000000 {
+			reg = <0x1 0x0 0x0 0xad00000>;
+			no-map;
+		};
+
+		sec-debug@b1000000 {
+			reg = <0x0 0xb1000000 0x0 0xb00000>;
+			no-map;
+		};
+
+		/* Same place and sizes as the stock/TWRP kernel, so TWRP can read our log. */
+		ramoops@b1b00000 {
+			compatible = "ramoops";
+			reg = <0x0 0xb1b00000 0x0 0x100000>;
+			record-size = <0x40000>;
+			console-size = <0x40000>;
+			ftrace-size = <0x40000>;
+			pmsg-size = <0x40000>;
+			no-map;
+		};
+
+		/* Where the modem expects its shared file system memory; our UEFI leaves it out of RAM too */
+		rmtfs@efe01000 {
+			compatible = "qcom,rmtfs-mem";
+			reg = <0x0 0xefe01000 0x0 0x600000>;
+			no-map;
+			qcom,client-id = <1>;
+			qcom,vmid = <15>;	/* QCOM_SCM_VMID_MSS_MSA */
+		};
+
+		modem-shared@d0000000 {
+			reg = <0x0 0xd0000000 0x0 0x6000000>;
+			no-map;
+		};
+	};
+};
+
+/* Firmware regions as this phone's bootloader reports them; Samsung moved them around a 64 MiB ADSP. */
+&pil_adsp_mem { reg = <0x0 0x84800000 0x0 0x4000000>; };
+&pil_camera_mem { reg = <0x0 0x88800000 0x0 0x500000>; };
+&pil_npu_mem { reg = <0x0 0x88d00000 0x0 0x500000>; };
+&pil_video_mem { reg = <0x0 0x89200000 0x0 0x500000>; };
+&pil_cdsp_mem { reg = <0x0 0x89700000 0x0 0x1e00000>; };
+&removed_region { reg = <0x0 0xc0000000 0x0 0x5e00000>; };
+
+/* Adreno 619, render only: the picture still goes out through simpledrm (kernel option msm.separate_gpu_kms=1) */
+&gpu { status = "okay"; };
+&gpu_zap_shader { firmware-name = "qcom/sm7225/m23xq/a615_zap.mdt"; };
+
+&apps_rsc {
+	/* Rails and limits as in this phone's live device tree (pm6350_l2, l3, l12, l18, l22; pm6150a_l7) */
+	regulators-0 {
+		compatible = "qcom,pm6350-rpmh-regulators";
+		qcom,pmic-id = "a";
+
+		vreg_l2a: ldo2 {
+			regulator-name = "vreg_l2a";
+			regulator-min-microvolt = <1503000>;
+			regulator-max-microvolt = <1980000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+		};
+
+		vreg_l3a: ldo3 {
+			regulator-name = "vreg_l3a";
+			regulator-min-microvolt = <2700000>;
+			regulator-max-microvolt = <3300000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+		};
+
+		/* Wi-Fi: l4a, l7a, l2e, l10e. Kept on: the firmware starts before ath10k would switch them on and then crashes */
+		vreg_l4a: ldo4 {
+			regulator-name = "vreg_l4a";
+			regulator-min-microvolt = <800000>;
+			regulator-max-microvolt = <801000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+			regulator-boot-on;
+			regulator-always-on;
+		};
+
+		vreg_l7a: ldo7 {
+			regulator-name = "vreg_l7a";
+			regulator-min-microvolt = <1800000>;
+			regulator-max-microvolt = <1980000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+			regulator-boot-on;
+			regulator-always-on;
+		};
+
+		vreg_l12a: ldo12 {
+			regulator-name = "vreg_l12a";
+			regulator-min-microvolt = <1620000>;
+			regulator-max-microvolt = <1980000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+		};
+
+		vreg_l22a: ldo22 {
+			regulator-name = "vreg_l22a";
+			regulator-min-microvolt = <1080000>;
+			regulator-max-microvolt = <1305000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+		};
+
+		vreg_l18a: ldo18 {
+			regulator-name = "vreg_l18a";
+			regulator-min-microvolt = <788000>;
+			regulator-max-microvolt = <1049000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+		};
+	};
+
+	regulators-1 {
+		compatible = "qcom,pm6150l-rpmh-regulators";
+		qcom,pmic-id = "e";
+
+		vreg_l2e: ldo2 {
+			regulator-name = "vreg_l2e";
+			regulator-min-microvolt = <1304000>;
+			regulator-max-microvolt = <1304000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+			regulator-boot-on;
+			regulator-always-on;
+		};
+
+		vreg_l10e: ldo10 {
+			regulator-name = "vreg_l10e";
+			regulator-min-microvolt = <3000000>;
+			regulator-max-microvolt = <3312000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+			regulator-boot-on;
+			regulator-always-on;
+		};
+
+		/* microSD I/O */
+		vreg_l6e: ldo6 {
+			regulator-name = "vreg_l6e";
+			regulator-min-microvolt = <1800000>;
+			regulator-max-microvolt = <2950000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+		};
+
+		/* internal storage */
+		vreg_l7e: ldo7 {
+			regulator-name = "vreg_l7e";
+			regulator-min-microvolt = <2700000>;
+			regulator-max-microvolt = <3544000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+		};
+
+		/* microSD power */
+		vreg_l9e: ldo9 {
+			regulator-name = "vreg_l9e";
+			regulator-min-microvolt = <2960000>;
+			regulator-max-microvolt = <2960000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+		};
+	};
+};
+
+&sdhc_2 {
+	vmmc-supply = <&vreg_l9e>;
+	vqmmc-supply = <&vreg_l6e>;
+	cd-gpios = <&tlmm 94 GPIO_ACTIVE_HIGH>;
+	no-1-8-v;
+	status = "okay";
+};
+
+/* USB 2.0 device mode only: enough for a serial console, and it needs no Type-C or charger driver. */
+&usb_1 {
+	qcom,select-utmi-as-pipe-clk;
+	status = "okay";
+};
+
+&usb_1_dwc3 {
+	dr_mode = "peripheral";
+	maximum-speed = "high-speed";
+	phys = <&usb_1_hsphy>;
+	phy-names = "usb2-phy";
+	/delete-property/ usb-role-switch;
+};
+
+&usb_1_hsphy {
+	vdd-supply = <&vreg_l18a>;
+	vdda-pll-supply = <&vreg_l2a>;
+	vdda-phy-dpdm-supply = <&vreg_l3a>;
+	status = "okay";
+};
+
+/* Pins owned by TrustZone, from this phone's live device tree. Reading one resets the phone (XPU violation). */
+&tlmm {
+	gpio-reserved-ranges = <13 4>, <86 2>;
+
+	spi2_pins: spi2-default-state {
+		pins = "gpio45", "gpio46", "gpio56";
+		function = "qup02";
+		drive-strength = <6>;
+		bias-disable;
+	};
+
+	spi2_cs: spi2-cs-state {
+		pins = "gpio57";
+		function = "gpio";
+		drive-strength = <6>;
+		bias-disable;
+		output-high;
+	};
+
+	ts_int: ts-int-state {
+		pins = "gpio22";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-disable;
+	};
+};
+
+&ufs_mem_hc {
+	reset-gpios = <&tlmm 156 GPIO_ACTIVE_LOW>;
+	vcc-supply = <&vreg_l7e>;
+	vcc-max-microamp = <800000>;
+	vccq2-supply = <&vreg_l12a>;
+	vccq2-max-microamp = <800000>;
+	status = "okay";
+};
+
+&ufs_mem_phy {
+	vdda-phy-supply = <&vreg_l18a>;
+	vdda-pll-supply = <&vreg_l22a>;
+	status = "okay";
+};
+
+/*
+ * Until there is a real panel driver the picture comes from the pipeline UEFI set up. These two drivers would
+ * switch off its power domain, clocks and bus bandwidth because no enabled device uses them (black screen).
+ */
+&dispcc {
+	status = "disabled";
+};
+
+&mmss_noc {
+	status = "disabled";
+};
+
+/* Touch controller, wired as in this phone's live device tree. GPIO 102 (its reset) is left as UEFI set it, like stock. */
+&gpi_dma0 {
+	status = "okay";
+};
+
+&qupv3_id_0 {
+	status = "okay";
+
+	spi2: spi@888000 {
+		compatible = "qcom,geni-spi";
+		reg = <0x0 0x00888000 0x0 0x4000>;
+		clock-names = "se";
+		clocks = <&gcc GCC_QUPV3_WRAP0_S2_CLK>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&spi2_pins>, <&spi2_cs>;
+		cs-gpios = <&tlmm 57 GPIO_ACTIVE_LOW>;
+		interrupts = <GIC_SPI 603 IRQ_TYPE_LEVEL_HIGH>;
+		dmas = <&gpi_dma0 0 2 QCOM_GPI_SPI>,
+		       <&gpi_dma0 1 2 QCOM_GPI_SPI>;
+		dma-names = "tx", "rx";
+		power-domains = <&rpmhpd SM6350_CX>;
+		interconnects = <&clk_virt MASTER_QUP_CORE_0 0 &clk_virt SLAVE_QUP_CORE_0 0>,
+				<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_0 0>,
+				<&aggre1_noc MASTER_QUP_0 0 &clk_virt SLAVE_EBI_CH0 0>;
+		interconnect-names = "qup-core", "qup-config", "qup-memory";
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		touchscreen@0 {
+			compatible = "novatek,nt36672c-m23xq";
+			reg = <0>;
+			spi-max-frequency = <9600000>;
+			interrupts-extended = <&tlmm 22 IRQ_TYPE_EDGE_FALLING>;
+			pinctrl-names = "default";
+			pinctrl-0 = <&ts_int>;
+			firmware-name = "tsp_novatek/nt36672_m23xq_tianma.bin";
+			touchscreen-size-x = <1080>;
+			touchscreen-size-y = <2408>;
+		};
+	};
+};
+
+/* Keys: power and Volume Down hang on the PMIC's power-on block, Volume Up on its GPIO 2 */
+&pm6350_gpios {
+	vol_up_pin: vol-up-state {
+		pins = "gpio2";
+		function = "normal";
+		bias-pull-up;
+		input-enable;
+		power-source = <0>;
+	};
+};
+
+&pm6350_resin {
+	linux,code = <KEY_VOLUMEDOWN>;
+	status = "okay";
+};
+
+/* Backlight chip */
+&gpi_dma1 {
+	status = "okay";
+};
+
+&qupv3_id_1 {
+	status = "okay";
+};
+
+/* Charger and battery gauge */
+&i2c7 {
+	clock-frequency = <400000>;
+	status = "okay";
+
+	battery@49 {
+		compatible = "samsung,m23xq-sm5714";
+		reg = <0x49>;
+	};
+};
+
+&i2c8 {
+	clock-frequency = <400000>;
+	status = "okay";
+
+	backlight@11 {
+		compatible = "samsung,m23xq-ktz8864b";
+		reg = <0x11>;
+	};
+};
+
+/* The modem processor also runs the Wi-Fi firmware. Started by m23-modem.service once rmtfs and tqftpserv are up. */
+&mpss {
+	firmware-name = "qcom/sm7225/m23xq/modem.mdt";
+	status = "okay";
+};
+
+&wifi {
+	vdd-0.8-cx-mx-supply = <&vreg_l4a>;
+	vdd-1.8-xo-supply = <&vreg_l7a>;
+	vdd-1.3-rfa-supply = <&vreg_l2e>;
+	vdd-3.3-ch0-supply = <&vreg_l10e>;
+	status = "okay";
+};

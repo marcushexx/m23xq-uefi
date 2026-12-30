@@ -1,0 +1,16 @@
+[boot_shim]
+requires_kernel_header = true
+
+[uefi_fd]
+base = 0x9FC00000
+size = 0x300000
+
+[boot_image_kernel]
+kernel_compression = "gzip"
+append_dtb         = false
+
+# This image is only an intermediate product. Flash the one made by tools/pack_boot.py,
+# which inherits every header field from the phone's own boot.img.
+[boot_image]
+dtb            = "Resources/DTBs/m23xq.dtb"
+header_version = 2

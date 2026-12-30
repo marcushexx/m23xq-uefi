@@ -1,0 +1,8 @@
+[Unit]
+Description=Self-test in the build VM
+ConditionKernelCommandLine=m23.selftest
+[Service]
+Type=exec
+ExecStart=/usr/local/sbin/m23-selftest
+[Install]
+WantedBy=multi-user.target
